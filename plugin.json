@@ -1,0 +1,14 @@
+{
+  "name": "openscad",
+  "displayName": "OpenSCAD 3D Studio",
+  "description": "Parametric OpenSCAD CAD skill and interactive 3D live preview MCP App inside Antigravity, with BOSL2, Manifold validation, multi-angle visual QA, Customizer sliders, and STL/3MF export.",
+  "version": "1.0.0",
+  "author": "alexsoloman173-lgtm",
+  "repository": "https://github.com/alexsoloman173-lgtm/antigravity-openscad-plugin",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "Open the live 3D preview for Terrarium lid.scad and inspect its dimensions",
+    "Design a parametric Gridfinity or BOSL2 organizer bin with rounded corners and preview it in 3D",
+    "Create a custom 3D-printable bracket with Customizer sliders and export a 3MF for Bambu Studio"
+  ]
+}
