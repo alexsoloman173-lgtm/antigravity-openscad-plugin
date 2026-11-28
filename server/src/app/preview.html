@@ -1498,13 +1498,12 @@
       gap: 5px;
     }
 
-    #app-root.agent-lockdown .toolbar {
-      opacity: 0.62;
-    }
-
-    #app-root.agent-lockdown #file-select,
+    #app-root.agent-lockdown #btn-lib-view,
     #app-root.agent-lockdown #btn-live,
     #app-root.agent-lockdown #btn-refresh,
+    #app-root.agent-lockdown #btn-import-file,
+    #app-root.agent-lockdown #btn-import-folder,
+    #app-root.agent-lockdown #btn-lib-organize,
     #app-root.agent-lockdown #btn-new-tab,
     #app-root.agent-lockdown .model-tab:not(.active),
     #app-root.agent-lockdown .model-tab-close,
@@ -1512,11 +1511,752 @@
     #app-root.agent-lockdown .param-control input,
     #app-root.agent-lockdown .param-control select,
     #app-root.agent-lockdown .param-action-bar,
-    #app-root.agent-lockdown #btn-export-stl,
-    #app-root.agent-lockdown #btn-export-3mf,
+    #app-root.agent-lockdown #btn-export,
     #app-root.agent-lockdown #btn-send-chat {
       pointer-events: none;
       opacity: 0.58;
+    }
+
+    /* Unified Top Strip & Minidam-Inspired Library View */
+    .lib-nav-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 26px;
+      margin: 4px 2px 4px 8px;
+      padding: 0 10px;
+      border-radius: 6px;
+      border: 1px solid rgba(124, 58, 237, 0.35);
+      background: rgba(124, 58, 237, 0.14);
+      color: var(--color-text-primary, #e6e8ec);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background 0.14s, border-color 0.14s, box-shadow 0.14s;
+    }
+
+    .lib-nav-btn:hover {
+      background: rgba(124, 58, 237, 0.25);
+      border-color: rgba(139, 92, 246, 0.65);
+    }
+
+    .lib-nav-btn.active {
+      background: #7c3aed;
+      border-color: #8b5cf6;
+      color: #ffffff;
+      box-shadow: 0 2px 10px rgba(124, 58, 237, 0.35);
+    }
+
+    .lib-nav-count {
+      font-size: 10px;
+      font-weight: 600;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.28);
+      color: inherit;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .tab-strip-sep {
+      width: 1px;
+      height: 18px;
+      margin: 0 4px;
+      background: var(--color-border-primary, rgba(128, 128, 128, 0.28));
+      flex-shrink: 0;
+    }
+
+    .viewport-top-actions {
+      margin-left: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 0 8px 0 4px;
+      flex-shrink: 0;
+    }
+
+    .btn-top-compact {
+      height: 24px;
+      padding: 2px 8px;
+      font-size: 11px;
+    }
+
+    #app-root.view-library #viewport-top-actions,
+    #app-root.view-library #workspace-area,
+    #app-root.view-library .footer {
+      display: none !important;
+    }
+
+    #app-root:not(.view-library) #library-view {
+      display: none !important;
+    }
+
+    .library-view {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+      background: #0c0d14;
+      color: #e6e8ec;
+      overflow: hidden;
+    }
+
+    [data-theme="light"] .library-view {
+      background: #f4f5f8;
+      color: #111827;
+    }
+
+    .lib-sidebar {
+      width: 248px;
+      flex: 0 0 248px;
+      border-right: 1px solid rgba(148, 163, 184, 0.14);
+      background: #10121c;
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+      padding: 10px 10px 16px;
+      gap: 14px;
+    }
+
+    [data-theme="light"] .lib-sidebar {
+      background: #ffffff;
+      border-right-color: rgba(15, 23, 42, 0.12);
+    }
+
+    .lib-sidebar-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #9ca3af;
+      padding: 2px 4px;
+    }
+
+    .lib-reset-btn {
+      background: transparent;
+      border: none;
+      color: #9ca3af;
+      font-family: inherit;
+      font-size: 11px;
+      cursor: pointer;
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+
+    .lib-reset-btn:hover {
+      color: #f3f4f6;
+      background: rgba(148, 163, 184, 0.14);
+    }
+
+    .lib-section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 600;
+      color: #cbd5e1;
+      padding: 0 4px 6px;
+    }
+
+    [data-theme="light"] .lib-section-header {
+      color: #334155;
+    }
+
+    .lib-mini-btn {
+      height: 22px;
+      padding: 0 7px;
+      border-radius: 5px;
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      background: rgba(148, 163, 184, 0.08);
+      color: #cbd5e1;
+      font-family: inherit;
+      font-size: 11px;
+      cursor: pointer;
+    }
+
+    .lib-mini-btn:hover {
+      background: rgba(124, 58, 237, 0.25);
+      border-color: rgba(139, 92, 246, 0.6);
+      color: #ffffff;
+    }
+
+    .lib-new-folder-box {
+      display: none;
+      gap: 4px;
+      margin: 2px 0 8px;
+      padding: 6px;
+      border-radius: 6px;
+      background: rgba(15, 23, 42, 0.6);
+      border: 1px solid rgba(124, 58, 237, 0.45);
+    }
+
+    .lib-new-folder-box.open {
+      display: flex;
+    }
+
+    .lib-new-folder-box input {
+      flex: 1;
+      min-width: 0;
+      height: 24px;
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      background: #0b0d14;
+      color: #f8fafc;
+      font-size: 11px;
+      outline: none;
+    }
+
+    .lib-filter-list {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .lib-filter-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      width: 100%;
+      padding: 5px 8px;
+      border: 1px solid transparent;
+      border-radius: 6px;
+      background: transparent;
+      color: #94a3b8;
+      font-family: inherit;
+      font-size: 12px;
+      text-align: left;
+      cursor: pointer;
+      transition: background 0.1s, color 0.1s, border-color 0.1s;
+    }
+
+    [data-theme="light"] .lib-filter-item {
+      color: #475569;
+    }
+
+    .lib-filter-item:hover {
+      background: rgba(148, 163, 184, 0.1);
+      color: #e2e8f0;
+    }
+
+    [data-theme="light"] .lib-filter-item:hover {
+      color: #0f172a;
+    }
+
+    .lib-filter-item.active {
+      background: rgba(124, 58, 237, 0.24);
+      border-color: rgba(139, 92, 246, 0.55);
+      color: #ffffff;
+      font-weight: 600;
+    }
+
+    [data-theme="light"] .lib-filter-item.active {
+      background: rgba(124, 58, 237, 0.14);
+      color: #5b21b6;
+    }
+
+    .lib-filter-item.drop-target {
+      border-color: #14b8a6;
+      background: rgba(20, 184, 166, 0.2);
+      color: #ffffff;
+    }
+
+    .lib-filter-label {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .lib-filter-subbtn {
+      opacity: 0;
+      font-size: 11px;
+      padding: 0 4px;
+      border-radius: 3px;
+      color: #c4b5fd;
+    }
+
+    .lib-filter-item:hover .lib-filter-subbtn {
+      opacity: 1;
+    }
+
+    .lib-filter-subbtn:hover {
+      background: rgba(124, 58, 237, 0.4);
+      color: #ffffff;
+    }
+
+    .lib-filter-count {
+      font-size: 11px;
+      color: #64748b;
+      font-variant-numeric: tabular-nums;
+      flex-shrink: 0;
+    }
+
+    .lib-filter-item.active .lib-filter-count {
+      color: #ddd6fe;
+    }
+
+    .lib-toggle-row {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 4px 6px;
+      font-size: 12px;
+      color: #cbd5e1;
+      cursor: pointer;
+    }
+
+    [data-theme="light"] .lib-toggle-row {
+      color: #334155;
+    }
+
+    .lib-tag-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      padding: 2px 4px;
+    }
+
+    .lib-chip {
+      font-family: inherit;
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      background: rgba(148, 163, 184, 0.08);
+      color: #cbd5e1;
+      cursor: pointer;
+    }
+
+    .lib-chip.active {
+      background: #7c3aed;
+      border-color: #8b5cf6;
+      color: #ffffff;
+    }
+
+    .lib-content {
+      flex: 1 1 auto;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .lib-topbar {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 10px 14px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+      background: rgba(16, 18, 28, 0.85);
+      flex-shrink: 0;
+    }
+
+    [data-theme="light"] .lib-topbar {
+      background: #ffffff;
+      border-bottom-color: rgba(15, 23, 42, 0.1);
+    }
+
+    .lib-title-group {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      margin-right: 4px;
+    }
+
+    .lib-title {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .lib-showing {
+      font-size: 12px;
+      color: #94a3b8;
+    }
+
+    .lib-search {
+      flex: 1 1 180px;
+      min-width: 140px;
+      max-width: 280px;
+      height: 28px;
+      padding: 4px 10px;
+      border-radius: 6px;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      background: #161824;
+      color: #f1f5f9;
+      font-family: inherit;
+      font-size: 12px;
+      outline: none;
+    }
+
+    [data-theme="light"] .lib-search {
+      background: #f8fafc;
+      color: #0f172a;
+      border-color: rgba(15, 23, 42, 0.18);
+    }
+
+    .lib-search:focus {
+      border-color: #8b5cf6;
+    }
+
+    .lib-controls-right {
+      margin-left: auto;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .lib-btn-organize {
+      background: linear-gradient(135deg, #6d28d9, #7c3aed);
+      border-color: #8b5cf6;
+      color: #ffffff;
+      font-weight: 600;
+    }
+
+    .lib-btn-organize:hover:not(:disabled) {
+      background: linear-gradient(135deg, #5b21b6, #6d28d9);
+    }
+
+    .lib-grid-wrap {
+      flex: 1 1 auto;
+      overflow-y: auto;
+      padding: 14px;
+    }
+
+    .lib-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(228px, 1fr));
+      gap: 12px;
+      align-items: start;
+    }
+
+    .lib-grid.list-mode {
+      grid-template-columns: 1fr;
+      gap: 6px;
+    }
+
+    .lib-card {
+      background: #141622;
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      border-radius: 10px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.12s, border-color 0.14s, box-shadow 0.14s;
+    }
+
+    [data-theme="light"] .lib-card {
+      background: #ffffff;
+      border-color: rgba(15, 23, 42, 0.12);
+    }
+
+    .lib-card:hover {
+      border-color: rgba(139, 92, 246, 0.55);
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35);
+      transform: translateY(-1px);
+    }
+
+    .lib-card-thumb-box {
+      position: relative;
+      height: 152px;
+      background: radial-gradient(circle at 50% 40%, #1d2030 0%, #12131c 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      cursor: pointer;
+    }
+
+    [data-theme="light"] .lib-card-thumb-box {
+      background: linear-gradient(180deg, #f1f5f9 0%, #e2e8f0 100%);
+    }
+
+    .lib-card-thumb-img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+
+    .lib-card-placeholder {
+      font-size: 11px;
+      color: #64748b;
+      text-align: center;
+      padding: 8px;
+    }
+
+    .lib-card-badges {
+      position: absolute;
+      top: 7px;
+      left: 7px;
+      display: flex;
+      gap: 4px;
+      flex-wrap: wrap;
+      pointer-events: none;
+    }
+
+    .lib-badge {
+      font-size: 9.5px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      color: #e2e8f0;
+      letter-spacing: 0.03em;
+    }
+
+    .lib-badge.purple {
+      background: rgba(109, 40, 217, 0.85);
+      border-color: rgba(167, 139, 250, 0.5);
+      color: #ffffff;
+    }
+
+    .lib-badge.teal {
+      background: rgba(13, 148, 136, 0.85);
+      border-color: rgba(45, 212, 191, 0.45);
+      color: #ffffff;
+    }
+
+    .lib-badge.amber {
+      background: rgba(180, 83, 9, 0.85);
+      border-color: rgba(251, 191, 36, 0.45);
+      color: #fef3c7;
+    }
+
+    .lib-card-thumb-tools {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      display: flex;
+      gap: 4px;
+      align-items: center;
+    }
+
+    .lib-thumb-refresh {
+      opacity: 0;
+      width: 22px;
+      height: 22px;
+      border-radius: 5px;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      background: rgba(15, 23, 42, 0.82);
+      color: #e2e8f0;
+      font-size: 12px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: opacity 0.12s;
+    }
+
+    .lib-card:hover .lib-thumb-refresh {
+      opacity: 1;
+    }
+
+    .lib-card-body {
+      padding: 10px 10px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .lib-card-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: #f8fafc;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      cursor: pointer;
+    }
+
+    [data-theme="light"] .lib-card-title {
+      color: #0f172a;
+    }
+
+    .lib-card-sub {
+      font-size: 11px;
+      color: #94a3b8;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .lib-card-meta-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 10.5px;
+      color: #64748b;
+      margin-top: 2px;
+    }
+
+    .lib-card-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 0 10px 10px;
+    }
+
+    .lib-card-move {
+      flex: 1 1 auto;
+      min-width: 0;
+      height: 25px;
+      padding: 2px 6px;
+      font-size: 11px;
+      border-radius: 5px;
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      background: #1b1e2c;
+      color: #cbd5e1;
+      outline: none;
+    }
+
+    [data-theme="light"] .lib-card-move {
+      background: #f1f5f9;
+      color: #1e293b;
+      border-color: rgba(15, 23, 42, 0.15);
+    }
+
+    .lib-btn-open3d {
+      height: 25px;
+      padding: 0 10px;
+      border-radius: 5px;
+      border: 1px solid #0d9488;
+      background: rgba(13, 148, 136, 0.18);
+      color: #2dd4bf;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .lib-btn-open3d:hover {
+      background: #0d9488;
+      color: #ffffff;
+    }
+
+    .lib-btn-delete {
+      height: 25px;
+      padding: 0 7px;
+      border-radius: 5px;
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      background: rgba(15, 23, 42, 0.35);
+      color: #94a3b8;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: border-color 0.14s, background 0.14s, color 0.14s;
+    }
+
+    [data-theme="light"] .lib-btn-delete {
+      background: #f1f5f9;
+      color: #64748b;
+      border-color: rgba(15, 23, 42, 0.16);
+    }
+
+    .lib-btn-delete:hover {
+      border-color: #ef4444;
+      background: rgba(239, 68, 68, 0.18);
+      color: #f87171;
+    }
+
+    [data-theme="light"] .lib-btn-delete:hover {
+      background: #ef4444;
+      color: #ffffff;
+      border-color: #dc2626;
+    }
+
+    .btn-danger {
+      background: #dc2626;
+      border-color: #ef4444;
+      color: #ffffff;
+    }
+
+    .btn-danger:hover {
+      background: #b91c1c;
+      border-color: #dc2626;
+      color: #ffffff;
+    }
+
+    .lib-list-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 10px;
+      background: #141622;
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      border-radius: 8px;
+    }
+
+    [data-theme="light"] .lib-list-row {
+      background: #ffffff;
+      border-color: rgba(15, 23, 42, 0.12);
+    }
+
+    .lib-list-thumb {
+      width: 48px;
+      height: 36px;
+      border-radius: 5px;
+      background: #1d2030;
+      object-fit: contain;
+      flex-shrink: 0;
+    }
+
+    .lib-pagination {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-top: 1px solid rgba(148, 163, 184, 0.12);
+      background: rgba(16, 18, 28, 0.9);
+      flex-shrink: 0;
+    }
+
+    [data-theme="light"] .lib-pagination {
+      background: #ffffff;
+      border-top-color: rgba(15, 23, 42, 0.1);
+    }
+
+    .lib-page-btn {
+      height: 24px;
+      min-width: 26px;
+      padding: 0 8px;
+      border-radius: 5px;
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      background: transparent;
+      color: #cbd5e1;
+      font-family: inherit;
+      font-size: 11px;
+      cursor: pointer;
+    }
+
+    .lib-page-btn.active {
+      background: #7c3aed;
+      border-color: #8b5cf6;
+      color: #ffffff;
+      font-weight: 600;
+    }
+
+    .lib-page-btn:disabled {
+      opacity: 0.4;
+      cursor: default;
     }
 
     /* Code line diff highlighting */
@@ -1583,25 +2323,1067 @@
       0% { background: rgba(245, 158, 11, 0.38); }
       100% { background: rgba(245, 158, 11, 0.15); }
     }
+
+    /* ===== Export Modal ===== */
+    .export-modal {
+      width: min(880px, 96vw);
+      max-height: min(680px, 92vh);
+    }
+
+    .export-modal-body {
+      flex: 1 1 auto;
+      display: grid;
+      grid-template-columns: 330px 1fr;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    @media (max-width: 720px) {
+      .export-modal-body {
+        grid-template-columns: 1fr;
+        overflow-y: auto;
+      }
+    }
+
+    .export-format-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .export-slicer-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+    }
+
+    .export-meta-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .export-meta-cell {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .export-meta-cell .studio-select {
+      width: 100%;
+      padding: 4px 5px;
+      font-size: 11px;
+    }
+
+    .export-fmt-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      padding: 7px 6px;
+      border-radius: 7px;
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      background: rgba(15, 23, 42, 0.45);
+      color: #cbd5e1;
+      cursor: pointer;
+      font-size: 11.5px;
+      font-weight: 600;
+      transition: border-color 0.14s, background 0.14s, color 0.14s;
+    }
+
+    [data-theme="light"] .export-fmt-btn {
+      background: #f8fafc;
+      color: #334155;
+      border-color: rgba(15, 23, 42, 0.16);
+    }
+
+    .export-fmt-btn span {
+      font-size: 9.5px;
+      font-weight: 400;
+      opacity: 0.72;
+    }
+
+    .export-fmt-btn.active {
+      border-color: #3b82f6;
+      background: rgba(59, 130, 246, 0.18);
+      color: #eff6ff;
+    }
+
+    [data-theme="light"] .export-fmt-btn.active {
+      background: rgba(59, 130, 246, 0.12);
+      color: #1d4ed8;
+    }
+
+    .export-filename-wrap {
+      display: flex;
+      align-items: center;
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      border-radius: 6px;
+      background: rgba(15, 23, 42, 0.55);
+      overflow: hidden;
+    }
+
+    [data-theme="light"] .export-filename-wrap {
+      background: #ffffff;
+      border-color: rgba(15, 23, 42, 0.2);
+    }
+
+    .export-filename-wrap input {
+      flex: 1 1 auto;
+      min-width: 0;
+      border: 0;
+      background: transparent;
+      color: inherit;
+      padding: 6px 8px;
+      font-size: 12px;
+      outline: none;
+    }
+
+    .export-ext-tag {
+      padding: 6px 9px;
+      font-size: 11px;
+      font-weight: 600;
+      color: #94a3b8;
+      background: rgba(148, 163, 184, 0.12);
+      border-left: 1px solid rgba(148, 163, 184, 0.18);
+    }
+
+    .export-section {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      background: rgba(15, 23, 42, 0.32);
+    }
+
+    [data-theme="light"] .export-section {
+      background: #f8fafc;
+      border-color: rgba(15, 23, 42, 0.12);
+    }
+
+    .export-check {
+      display: flex;
+      align-items: flex-start;
+      gap: 7px;
+      font-size: 11.5px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .export-check input {
+      margin-top: 2px;
+      accent-color: #3b82f6;
+    }
+
+    .export-check-sub {
+      display: block;
+      font-size: 10px;
+      color: #94a3b8;
+      margin-top: 1px;
+    }
+
+    .export-preview-col {
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      overflow-y: auto;
+      background: rgba(10, 12, 19, 0.45);
+    }
+
+    [data-theme="light"] .export-preview-col {
+      background: #f1f5f9;
+    }
+
+    .export-preview-stage {
+      position: relative;
+      height: 230px;
+      border-radius: 9px;
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      background: #12151f;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    [data-theme="light"] .export-preview-stage {
+      background: #e2e8f0;
+    }
+
+    .export-preview-stage img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+
+    .export-angle-bar {
+      position: absolute;
+      bottom: 8px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 4px;
+      padding: 3px;
+      border-radius: 7px;
+      background: rgba(15, 17, 26, 0.78);
+      backdrop-filter: blur(5px);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+    }
+
+    .export-angle-btn {
+      border: 0;
+      background: transparent;
+      color: #cbd5e1;
+      font-size: 10.5px;
+      padding: 3px 7px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    .export-angle-btn:hover,
+    .export-angle-btn.active {
+      background: rgba(59, 130, 246, 0.28);
+      color: #ffffff;
+    }
+
+    .export-health-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .export-stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 7px;
+    }
+
+    .export-stat-card {
+      padding: 7px 9px;
+      border-radius: 7px;
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      background: rgba(20, 23, 34, 0.72);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    [data-theme="light"] .export-stat-card {
+      background: #ffffff;
+      border-color: rgba(15, 23, 42, 0.12);
+    }
+
+    .export-stat-label {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #94a3b8;
+    }
+
+    .export-stat-val {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #f1f5f9;
+    }
+
+    [data-theme="light"] .export-stat-val {
+      color: #0f172a;
+    }
+
+    .export-stat-sub {
+      font-size: 10px;
+      color: #94a3b8;
+    }
+
+    .export-overrides-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      max-height: 58px;
+      overflow-y: auto;
+    }
+
+    .export-ovr-chip {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: rgba(59, 130, 246, 0.14);
+      border: 1px solid rgba(59, 130, 246, 0.28);
+      color: #93c5fd;
+    }
+
+    [data-theme="light"] .export-ovr-chip {
+      color: #1d4ed8;
+    }
+
+    .export-modal-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      border-top: 1px solid rgba(148, 163, 184, 0.16);
+      background: rgba(15, 17, 26, 0.8);
+    }
+
+    [data-theme="light"] .export-modal-footer {
+      background: #f8fafc;
+    }
+
+    .export-status-text {
+      font-size: 11px;
+      color: #94a3b8;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      flex: 1 1 auto;
+    }
+
+    /* ===== Studio Render Modal ===== */
+    .studio-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      background: rgba(6, 8, 13, 0.72);
+      backdrop-filter: blur(5px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .studio-modal-backdrop.open {
+      display: flex;
+    }
+
+    .studio-modal {
+      width: min(1040px, 97vw);
+      max-height: min(740px, 94vh);
+      background: #141722;
+      color: #e6e8ec;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 12px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    [data-theme="light"] .studio-modal {
+      background: #ffffff;
+      color: #0f172a;
+      border-color: rgba(15, 23, 42, 0.18);
+    }
+
+    .studio-modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+      background: rgba(15, 17, 26, 0.8);
+    }
+
+    [data-theme="light"] .studio-modal-header {
+      background: #f8fafc;
+    }
+
+    .studio-modal-title {
+      font-weight: 700;
+      font-size: 13.5px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .studio-modal-body {
+      flex: 1 1 auto;
+      display: grid;
+      grid-template-columns: 310px 1fr;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .studio-controls {
+      padding: 12px 14px;
+      border-right: 1px solid rgba(148, 163, 184, 0.14);
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .studio-field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .studio-label {
+      font-size: 10.5px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #94a3b8;
+    }
+
+    .studio-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .studio-controls .select {
+      flex: 0 0 auto;
+      height: 28px;
+      min-width: 0;
+    }
+
+    .studio-row .select {
+      flex: 1 1 0;
+      height: 28px;
+      min-width: 0;
+    }
+
+    .studio-swatches {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      align-items: center;
+    }
+
+    .studio-swatch {
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      border: 2px solid transparent;
+      cursor: pointer;
+      padding: 0;
+      transition: transform 0.1s, border-color 0.1s;
+    }
+
+    .studio-swatch:hover {
+      transform: scale(1.08);
+    }
+
+    .studio-swatch.active {
+      border-color: #ffffff;
+      box-shadow: 0 0 0 1px #7c3aed;
+    }
+
+    [data-theme="light"] .studio-swatch.active {
+      border-color: #0f172a;
+    }
+
+    .studio-color-input {
+      width: 26px;
+      height: 22px;
+      padding: 0;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      border-radius: 5px;
+      background: transparent;
+      cursor: pointer;
+    }
+
+    .studio-preview-pane {
+      display: flex;
+      flex-direction: column;
+      background: #0c0e15;
+      padding: 12px;
+      gap: 10px;
+      min-height: 0;
+    }
+
+    [data-theme="light"] .studio-preview-pane {
+      background: #f1f5f9;
+    }
+
+    .studio-stage {
+      flex: 1 1 auto;
+      min-height: 280px;
+      border-radius: 8px;
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      background: radial-gradient(circle at 50% 45%, #1a1f2e 0%, #0d1018 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      position: relative;
+    }
+
+    [data-theme="light"] .studio-stage {
+      background: #e2e8f0;
+    }
+
+    .studio-stage img {
+      max-width: calc(100% - 16px);
+      max-height: calc(100% - 16px);
+      object-fit: contain;
+      display: block;
+      border-radius: 4px;
+    }
+
+    .studio-3d-host {
+      position: relative;
+      flex: 0 0 auto;
+      border: 1.5px solid rgba(250, 204, 21, 0.65);
+      border-radius: 4px;
+      overflow: hidden;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+      background: #11141d;
+    }
+
+    .studio-3d-host canvas {
+      width: 100% !important;
+      height: 100% !important;
+      display: block;
+    }
+
+    .studio-view-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .studio-view-pills {
+      display: inline-flex;
+      border-radius: 7px;
+      background: rgba(15, 23, 42, 0.65);
+      padding: 2px;
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      gap: 2px;
+    }
+
+    [data-theme="light"] .studio-view-pills {
+      background: #e2e8f0;
+    }
+
+    .studio-view-pill {
+      height: 24px;
+      padding: 0 10px;
+      border: none;
+      border-radius: 5px;
+      background: transparent;
+      color: #94a3b8;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .studio-view-pill.active {
+      background: #7c3aed;
+      color: #ffffff;
+    }
+
+    .studio-parts-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 185px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+
+    .studio-part-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 7px;
+      border-radius: 7px;
+      background: rgba(15, 23, 42, 0.5);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      font-size: 11.5px;
+    }
+
+    [data-theme="light"] .studio-part-row {
+      background: #f8fafc;
+    }
+
+    .studio-part-info {
+      flex: 1 1 auto;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .studio-part-name {
+      font-weight: 600;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .studio-part-meta {
+      font-size: 10px;
+      color: #94a3b8;
+    }
+
+    .studio-part-finish {
+      flex: 0 0 68px !important;
+      width: 68px;
+      height: 22px !important;
+      font-size: 10.5px;
+      padding: 1px 4px;
+    }
+
+    .studio-stage-empty {
+      text-align: center;
+      color: #94a3b8;
+      font-size: 12px;
+      max-width: 290px;
+      line-height: 1.5;
+      padding: 16px;
+    }
+
+    .studio-stage-busy {
+      position: absolute;
+      inset: 0;
+      background: rgba(10, 12, 20, 0.72);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      color: #f8fafc;
+      font-size: 12px;
+      font-weight: 500;
+    }
+
+    .studio-stage-busy.active {
+      display: flex;
+    }
+
+    .studio-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .btn-studio-accent {
+      background: linear-gradient(135deg, #d97706, #b45309);
+      border-color: #f59e0b;
+      color: #ffffff;
+      font-weight: 600;
+    }
+
+    .btn-studio-accent:hover:not(:disabled) {
+      background: linear-gradient(135deg, #b45309, #92400e);
+    }
+
+    /* Editable SCAD code editor & New .scad modal */
+    .badge-edit {
+      background: rgba(59, 130, 246, 0.22);
+      color: #93c5fd;
+      border: 1px solid rgba(59, 130, 246, 0.45);
+    }
+
+    .badge-dirty {
+      background: rgba(245, 158, 11, 0.22);
+      color: #fcd34d;
+      border: 1px solid rgba(245, 158, 11, 0.5);
+    }
+
+    .code-editor {
+      display: block;
+      width: 100%;
+      height: 100%;
+      min-height: 220px;
+      box-sizing: border-box;
+      padding: 10px 12px;
+      margin: 0;
+      border: 0;
+      outline: none;
+      resize: none;
+      background: #0d1117;
+      color: #e6edf3;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      font-size: 12px;
+      line-height: 1.55;
+      tab-size: 2;
+      white-space: pre;
+      overflow: auto;
+    }
+
+    .code-scroll.wrap .code-editor {
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    .new-scad-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 1050;
+      background: rgba(2, 6, 23, 0.72);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .new-scad-backdrop.open {
+      display: flex;
+    }
+
+    .new-scad-modal {
+      width: 100%;
+      max-width: 400px;
+      background: #14171f;
+      border: 1px solid #2b3240;
+      border-radius: 10px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      color: #e2e8f0;
+    }
+
+    .new-scad-modal h3 {
+      margin: 0;
+      font-size: 13.5px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .new-scad-field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 11.5px;
+      color: #94a3b8;
+    }
+
+    .new-scad-field input,
+    .new-scad-field select {
+      width: 100%;
+      box-sizing: border-box;
+      height: 30px;
+      padding: 4px 8px;
+      border-radius: 6px;
+      border: 1px solid #2e3646;
+      background: #0d1117;
+      color: #f1f5f9;
+      font-size: 12px;
+    }
+
+    .new-scad-field input:focus,
+    .new-scad-field select:focus {
+      outline: none;
+      border-color: #3b82f6;
+    }
+
+    .new-scad-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 2px;
+    }
+
+    /* Slice Check Modal */
+    .slice-check-modal {
+      width: min(980px, 94vw);
+      max-height: min(760px, 90vh);
+    }
+
+    .slice-check-body {
+      display: grid;
+      grid-template-columns: 310px 1fr;
+      gap: 14px;
+      padding: 14px 16px;
+      overflow: hidden;
+      min-height: 0;
+      flex: 1;
+    }
+
+    .slice-check-left {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .slice-check-right {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      overflow-y: auto;
+      padding-right: 4px;
+      min-height: 0;
+    }
+
+    .slice-slicer-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 7px;
+      border: 1px solid #262e3d;
+      background: #0d1117;
+    }
+
+    .slice-slicer-row.disabled {
+      opacity: 0.5;
+    }
+
+    .slice-slicer-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: #e2e8f0;
+      cursor: pointer;
+    }
+
+    .slice-slicer-ver {
+      font-size: 10px;
+      color: #94a3b8;
+    }
+
+    .slice-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      border: 1px solid transparent;
+    }
+
+    .slice-chip.idle,
+    .slice-chip.queued,
+    .slice-chip.unavailable {
+      background: rgba(148, 163, 184, 0.14);
+      color: #94a3b8;
+      border-color: rgba(148, 163, 184, 0.25);
+    }
+
+    .slice-chip.running {
+      background: rgba(59, 130, 246, 0.18);
+      color: #60a5fa;
+      border-color: rgba(59, 130, 246, 0.4);
+    }
+
+    .slice-chip.passed {
+      background: rgba(34, 197, 94, 0.16);
+      color: #4ade80;
+      border-color: rgba(34, 197, 94, 0.35);
+    }
+
+    .slice-chip.warn {
+      background: rgba(245, 158, 11, 0.16);
+      color: #fbbf24;
+      border-color: rgba(245, 158, 11, 0.35);
+    }
+
+    .slice-chip.failed,
+    .slice-chip.crashed,
+    .slice-chip.timeout {
+      background: rgba(239, 68, 68, 0.16);
+      color: #f87171;
+      border-color: rgba(239, 68, 68, 0.35);
+    }
+
+    .slice-card {
+      border: 1px solid #262e3d;
+      border-radius: 8px;
+      background: #0d1117;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .slice-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .slice-card-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: #f1f5f9;
+    }
+
+    .slice-stats-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 11px;
+      color: #cbd5e1;
+    }
+
+    .slice-stat-pill {
+      padding: 2px 7px;
+      border-radius: 5px;
+      background: #161b26;
+      border: 1px solid #262e3d;
+    }
+
+    .slice-finding {
+      padding: 6px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      line-height: 1.45;
+      border-left: 3px solid #64748b;
+      background: rgba(30, 41, 59, 0.45);
+    }
+
+    .slice-finding.error {
+      border-left-color: #ef4444;
+      background: rgba(239, 68, 68, 0.08);
+    }
+
+    .slice-finding.warn {
+      border-left-color: #f59e0b;
+      background: rgba(245, 158, 11, 0.08);
+    }
+
+    .slice-finding-code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 10px;
+      font-weight: 700;
+      margin-right: 6px;
+      color: #e2e8f0;
+    }
+
+    .slice-finding-hint {
+      display: block;
+      margin-top: 2px;
+      color: #94a3b8;
+      font-size: 10.5px;
+    }
+
+    .slice-report-path {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 10.5px;
+      color: #94a3b8;
+      background: #0d1117;
+      border: 1px solid #262e3d;
+      border-radius: 6px;
+      padding: 6px 8px;
+      word-break: break-all;
+    }
   </style>
 </head>
 <body>
   <div id="app-root">
     <div id="tab-strip" class="tab-strip">
+      <button id="btn-lib-view" class="lib-nav-btn" type="button" title="Browse & organize your OpenSCAD Library">
+        📚 Library <span id="lib-total-badge" class="lib-nav-count">0</span>
+      </button>
+      <span class="tab-strip-sep"></span>
       <div id="tabs-list" class="tabs-list" role="tablist" aria-label="Open OpenSCAD models"></div>
       <div class="tab-add-wrap">
         <button id="btn-new-tab" class="tab-add-btn" title="Open a .scad file in a new tab">+</button>
         <div id="new-tab-menu" class="tab-menu"></div>
       </div>
+      <div id="viewport-top-actions" class="viewport-top-actions">
+        <button id="btn-live" class="btn btn-top-compact active" title="Auto-recompile when the .scad file is saved">
+          <span class="live-dot"></span>Live
+        </button>
+        <button id="btn-refresh" class="btn btn-top-compact" title="Recompile active model now">↻ Refresh</button>
+        <button id="btn-popout" class="btn btn-top-compact" title="Open in a standalone window to drag to another monitor">Pop Out ↗</button>
+      </div>
     </div>
 
-    <div class="toolbar">
-      <select id="file-select" class="select" title="Select OpenSCAD (.scad) file"></select>
-      <button id="btn-live" class="btn active" title="Auto-recompile when the .scad file is saved">
-        <span class="live-dot"></span>Live
-      </button>
-      <button id="btn-refresh" class="btn" title="Recompile now">Refresh</button>
-      <button id="btn-popout" class="btn" title="Open in a standalone window to drag to another monitor">Pop Out ↗</button>
+    <div id="library-view" class="library-view">
+      <aside class="lib-sidebar">
+        <div class="lib-sidebar-top">
+          <span>Filters</span>
+          <button id="btn-lib-reset-filters" class="lib-reset-btn" type="button">× Reset</button>
+        </div>
+
+        <div>
+          <div class="lib-section-header">
+            <span>📁 Folders</span>
+            <button id="btn-lib-new-folder" class="lib-mini-btn" type="button" title="Create folder or Parent/Subfolder">+ Folder</button>
+          </div>
+          <div id="lib-new-folder-box" class="lib-new-folder-box">
+            <input id="lib-new-folder-input" type="text" placeholder="Folder or Parent/Sub..." />
+            <button id="btn-lib-create-folder-ok" class="lib-mini-btn" type="button">Add</button>
+          </div>
+          <div id="lib-folders-list" class="lib-filter-list"></div>
+        </div>
+
+        <div>
+          <div class="lib-section-header">
+            <span>✨ Smart Categories</span>
+          </div>
+          <div id="lib-categories-list" class="lib-filter-list"></div>
+        </div>
+
+        <div>
+          <div class="lib-section-header">
+            <span>🏷️ Filters & Tags</span>
+          </div>
+          <label class="lib-toggle-row" title="Hide shared helper/library .scad modules so you see standalone printable models">
+            <input id="lib-hide-helpers" type="checkbox" checked />
+            <span>Hide helper modules</span>
+          </label>
+          <div id="lib-tag-chips" class="lib-tag-chips"></div>
+        </div>
+      </aside>
+
+      <section class="lib-content">
+        <div class="lib-topbar">
+          <div class="lib-title-group">
+            <span id="lib-active-title" class="lib-title">All Library</span>
+            <span id="lib-showing-label" class="lib-showing">0 files</span>
+          </div>
+          <input id="lib-search-input" class="lib-search" type="search" placeholder="Search SCAD models, folders, tags..." />
+          <div class="lib-controls-right">
+            <button id="btn-lib-studio-stl" class="btn btn-top-compact btn-studio-accent" type="button" title="Photorealistic tabletop Blender Cycles render from any STL or active model">📸 Render STL…</button>
+            <button id="btn-lib-new-scad" class="btn btn-top-compact btn-primary" type="button" title="Create a new blank .scad file">+ New .scad</button>
+            <button id="btn-lib-organize" class="btn btn-top-compact lib-btn-organize" type="button" title="Automatically sort loose root .scad files into smart category folders">✨ Auto-Organize</button>
+            <button id="btn-import-file" class="btn btn-top-compact" type="button" title="Import .scad file(s) into the selected folder">+ Import .scad</button>
+            <button id="btn-import-folder" class="btn btn-top-compact" type="button" title="Recursively import all .scad files from a folder">+ Import Folder</button>
+            <select id="lib-sort-select" class="select" style="flex:0 0 auto;height:24px;font-size:11px;padding:1px 6px;" title="Sort models">
+              <option value="newest">Newest Modified</option>
+              <option value="oldest">Oldest Modified</option>
+              <option value="name_asc">Name (A–Z)</option>
+              <option value="name_desc">Name (Z–A)</option>
+              <option value="category">Smart Category</option>
+              <option value="params">Most Parameters</option>
+              <option value="size">Largest File</option>
+            </select>
+            <select id="lib-page-size" class="select" style="flex:0 0 auto;width:82px;height:24px;font-size:11px;padding:1px 6px;" title="Items per page">
+              <option value="12">12 / page</option>
+              <option value="24" selected>24 / page</option>
+              <option value="48">48 / page</option>
+            </select>
+            <button id="btn-lib-view-grid" class="dock-btn active" type="button" title="Grid View">⊞</button>
+            <button id="btn-lib-view-list" class="dock-btn" type="button" title="List View">☰</button>
+          </div>
+        </div>
+
+        <div class="lib-grid-wrap">
+          <div id="lib-grid" class="lib-grid"></div>
+        </div>
+
+        <div id="lib-pagination" class="lib-pagination"></div>
+      </section>
     </div>
 
     <div id="workspace-area" class="workspace-area">
@@ -1709,7 +3491,7 @@
           <div class="dock-header">
             <span class="dock-title-group">
               <span id="code-dock-title">SCAD Code</span>
-              <span class="badge badge-ro" title="Read-only source view">Read-only</span>
+              <span id="code-mode-badge" class="badge badge-ro" title="Click Edit (or double-click code) to edit this .scad file">View</span>
             </span>
             <div class="dock-controls">
               <button class="dock-btn" data-dock-target="code" data-dock-pos="left" title="Dock Left">L</button>
@@ -1724,6 +3506,8 @@
             <span id="code-filename" class="code-filename"></span>
             <span id="code-meta" class="code-meta"></span>
             <div class="code-actions">
+              <button id="btn-code-edit" class="dock-btn" title="Toggle editable SCAD code editor">Edit</button>
+              <button id="btn-code-save" class="dock-btn" style="display:none;" title="Save changes and re-render (Ctrl+S)">Save &amp; Render</button>
               <button id="btn-code-find" class="dock-btn" title="Find in SCAD code (Ctrl+F)">Find</button>
               <button id="btn-code-wrap" class="dock-btn" title="Toggle word wrap">Wrap</button>
               <button id="btn-code-copy" class="dock-btn" title="Copy SCAD source to clipboard">Copy</button>
@@ -1738,6 +3522,7 @@
           </div>
           <div id="code-scroll" class="code-scroll" tabindex="0">
             <div id="code-content" class="code-content"></div>
+            <textarea id="code-editor" class="code-editor" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" style="display:none;" placeholder="// Write OpenSCAD code here and press Ctrl+S to Save &amp; Render..."></textarea>
           </div>
         </div>
       </div>
@@ -1745,11 +3530,14 @@
 
     <div class="metrics-strip">
       <div class="metrics-group">
-        <span>Size: <strong id="m-size" class="metric-val">—</strong></span>
-        <span>Vol: <strong id="m-vol" class="metric-val">—</strong></span>
-        <span>Facets: <strong id="m-facets" class="metric-val">—</strong></span>
+        <span id="m-size-wrap" title="Bounding box dimensions">Size: <strong id="m-size" class="metric-val">—</strong></span>
+        <span id="m-vol-wrap" title="Mesh solid volume">Vol: <strong id="m-vol" class="metric-val">—</strong></span>
+        <span id="m-area-wrap" title="Total mesh surface area &amp; bed contact footprint">Area: <strong id="m-area" class="metric-val">—</strong></span>
+        <span id="m-facets-wrap" title="Triangle facet count">Facets: <strong id="m-facets" class="metric-val">—</strong></span>
+        <span id="m-overhang-wrap" style="display:none;" title="Surface area steeper than 45° above the build plate">Overhang: <strong id="m-overhang" class="metric-val">—</strong></span>
       </div>
       <div class="metrics-group">
+        <span id="m-filament" class="badge badge-edit" style="display:none;" title="Estimated PLA filament weight (2 walls / 15% infill)"></span>
         <span id="m-manifold" class="badge badge-ok" style="display:none;"></span>
         <span id="m-time" class="metric-val"></span>
       </div>
@@ -1760,12 +3548,492 @@
         <button id="tab-playback" class="btn" title="Toggle Live Playback steps sidebar">Playback (<span id="playback-count">0</span>)</button>
         <button id="tab-params" class="btn active">Params (<span id="params-count">0</span>)</button>
         <button id="tab-console" class="btn">Console (<span id="console-count">0</span>)</button>
-        <button id="tab-code" class="btn" title="Toggle read-only syntax-highlighted SCAD code panel">Code (<span id="code-count">0</span>)</button>
+        <button id="tab-code" class="btn" title="Toggle editable SCAD code panel">Code (<span id="code-count">0</span>)</button>
       </div>
       <div class="tab-buttons">
-        <button id="btn-export-stl" class="btn" title="Export binary STL next to .scad">Export STL</button>
-        <button id="btn-export-3mf" class="btn" title="Export 3MF next to .scad">Export 3MF</button>
+        <button id="btn-studio-render" class="btn btn-studio-accent" title="Generate a photorealistic tabletop render in Blender Cycles with an optional 32mm scale figure">📸 Studio Render</button>
+        <button id="btn-slice-check" class="btn" title="Run headless dry-run slices in Bambu Studio, OrcaSlicer, and PrusaSlicer and generate an agent-readable report">🧪 Slice Check</button>
+        <button id="btn-export" class="btn" title="Configure export format, options, preview & stats, and export STL/3MF">⬇ Export…</button>
         <button id="btn-send-chat" class="btn btn-primary" style="display:none;" title="Send active parameter overrides to conversation">Apply in Chat</button>
+      </div>
+    </div>
+
+    <div id="export-modal-backdrop" class="studio-modal-backdrop" role="dialog" aria-modal="true" aria-label="Export 3D Model">
+      <div class="studio-modal export-modal">
+        <div class="studio-modal-header">
+          <div class="studio-modal-title">
+            <span>⬇ Export 3D Model</span>
+            <span id="export-src-badge" class="badge badge-ok" style="font-size:10px;">—</span>
+          </div>
+          <button id="btn-export-close" class="dock-btn" type="button" title="Close Export">×</button>
+        </div>
+        <div class="export-modal-body">
+          <div class="studio-controls">
+            <div class="studio-field">
+              <span class="studio-label">File Format</span>
+              <div class="export-format-grid" id="export-format-group">
+                <button type="button" class="export-fmt-btn active" data-fmt="3mf">
+                  3MF
+                  <span>Multi-color</span>
+                </button>
+                <button type="button" class="export-fmt-btn" data-fmt="stl">
+                  Binary STL
+                  <span>Compact</span>
+                </button>
+                <button type="button" class="export-fmt-btn" data-fmt="asciistl">
+                  ASCII STL
+                  <span>Text mesh</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="studio-field">
+              <label class="studio-label" for="export-filename">Output File Name</label>
+              <div class="export-filename-wrap">
+                <input id="export-filename" type="text" spellcheck="false" autocomplete="off" placeholder="model" />
+                <span id="export-ext-tag" class="export-ext-tag">.3mf</span>
+              </div>
+            </div>
+
+            <div class="studio-field" id="export-folder-field">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+                <label class="studio-label" for="export-folder" style="margin:0;">Save Folder</label>
+                <div style="display:flex;gap:4px;">
+                  <button id="btn-export-dir-downloads" type="button" class="export-angle-btn" style="padding:2px 6px;font-size:10px;">Downloads</button>
+                  <button id="btn-export-dir-model" type="button" class="export-angle-btn" style="padding:2px 6px;font-size:10px;">Model Folder</button>
+                </div>
+              </div>
+              <div class="export-filename-wrap">
+                <input id="export-folder" type="text" spellcheck="false" autocomplete="off" placeholder="Downloads folder" />
+              </div>
+            </div>
+
+            <div id="export-3mf-options" class="export-section">
+              <span class="studio-label">3MF Assembly &amp; Slicer Metadata</span>
+              <label class="export-check">
+                <input id="export-lazy-union" type="checkbox" checked />
+                <span>
+                  Preserve Multi-Body Parts (<code>lazy-union</code>)
+                  <span class="export-check-sub">Keeps top-level objects separate in slicers</span>
+                </span>
+              </label>
+              <label class="export-check">
+                <input id="export-group-colors" type="checkbox" checked />
+                <span>
+                  Group by Color for Multi-Color Printing
+                  <span class="export-check-sub">Assigns color parts to toolheads / AMS slots</span>
+                </span>
+              </label>
+              <div id="export-slicer-meta-fields" style="display:flex;flex-direction:column;gap:7px;margin-top:4px;padding-top:7px;border-top:1px solid rgba(148,163,184,0.14);">
+                <div class="studio-field">
+                  <span class="studio-label">Slicer Ecosystem</span>
+                  <div class="export-slicer-grid" id="export-slicer-group">
+                    <button type="button" class="export-fmt-btn active" data-slicer="bambu">
+                      Bambu Studio
+                      <span>AMS · Orca</span>
+                    </button>
+                    <button type="button" class="export-fmt-btn" data-slicer="prusa">
+                      PrusaSlicer
+                      <span>XL 5T · MMU3</span>
+                    </button>
+                  </div>
+                </div>
+                <div class="studio-field">
+                  <label class="studio-label" for="export-printer-profile">Printer Profile</label>
+                  <select id="export-printer-profile" class="studio-select"></select>
+                </div>
+                <div class="export-meta-row">
+                  <div class="export-meta-cell">
+                    <label class="studio-label" for="export-max-extruders">Toolheads / Slots</label>
+                    <select id="export-max-extruders" class="studio-select">
+                      <option value="2">2</option>
+                      <option value="4">4</option>
+                      <option value="5">5</option>
+                      <option value="8">8</option>
+                      <option value="12">12</option>
+                      <option value="16" selected>16</option>
+                    </select>
+                  </div>
+                  <div class="export-meta-cell">
+                    <label class="studio-label" for="export-nozzle-size">Nozzle</label>
+                    <select id="export-nozzle-size" class="studio-select">
+                      <option value="0.25">0.25mm</option>
+                      <option value="0.4" selected>0.4mm</option>
+                      <option value="0.6">0.6mm</option>
+                      <option value="0.8">0.8mm</option>
+                    </select>
+                  </div>
+                  <div class="export-meta-cell">
+                    <label class="studio-label" for="export-filament-type">Filament</label>
+                    <select id="export-filament-type" class="studio-select">
+                      <option value="PLA" selected>PLA</option>
+                      <option value="PETG">PETG</option>
+                      <option value="ASA">ASA</option>
+                      <option value="ABS">ABS</option>
+                    </select>
+                  </div>
+                </div>
+                <label class="export-check">
+                  <input id="export-include-project-config" type="checkbox" checked />
+                  <span>
+                    Embed Slicer Printer &amp; Filament Metadata
+                    <span id="export-project-config-sub" class="export-check-sub">Writes Metadata/project_settings.config + model_settings.config</span>
+                  </span>
+                </label>
+              </div>
+            </div>
+
+            <div class="export-section">
+              <span class="studio-label">Geometry &amp; Parameters</span>
+              <label class="export-check">
+                <input id="export-include-overrides" type="checkbox" checked />
+                <span>
+                  Apply Active Customizer Overrides (<span id="export-ovr-count">0</span>)
+                  <span class="export-check-sub">Uncheck to export script defaults instead</span>
+                </span>
+              </label>
+              <div class="studio-field" style="margin-top:4px;">
+                <label class="studio-label" for="export-fn-override">Curve Resolution (<code>$fn</code>)</label>
+                <select id="export-fn-override" class="studio-select">
+                  <option value="">Use script default</option>
+                  <option value="32">Draft ($fn = 32)</option>
+                  <option value="64">Standard ($fn = 64)</option>
+                  <option value="128">Smooth ($fn = 128)</option>
+                  <option value="256">Ultra ($fn = 256)</option>
+                </select>
+              </div>
+              <label class="export-check" style="margin-top:4px;">
+                <input id="export-pick-path" type="checkbox" />
+                <span>
+                  Prompt with Native Save As Dialog
+                  <span class="export-check-sub">Uses browser Save As picker (unchecked: saves directly to Save Folder above)</span>
+                </span>
+              </label>
+            </div>
+          </div>
+
+          <div class="export-preview-col">
+            <div class="export-preview-stage">
+              <img id="export-preview-img" alt="Export model preview" />
+              <div class="export-angle-bar" id="export-angle-bar">
+                <button type="button" class="export-angle-btn active" data-angle="current">Current</button>
+                <button type="button" class="export-angle-btn" data-angle="iso">Iso</button>
+                <button type="button" class="export-angle-btn" data-angle="front">Front</button>
+                <button type="button" class="export-angle-btn" data-angle="top">Top</button>
+                <button type="button" class="export-angle-btn" data-angle="right">Right</button>
+              </div>
+            </div>
+
+            <div class="export-health-row">
+              <span id="export-badge-manifold" class="badge badge-ok">Manifold ✓</span>
+              <span id="export-badge-bed" class="badge badge-edit">Build Plate</span>
+              <span id="export-badge-backend" class="badge" style="background:rgba(148,163,184,0.14);color:#94a3b8;">Manifold</span>
+            </div>
+
+            <div class="export-stats-grid">
+              <div class="export-stat-card">
+                <span class="export-stat-label">Dimensions (X × Y × Z)</span>
+                <span id="export-stat-dims" class="export-stat-val">—</span>
+                <span id="export-stat-zrange" class="export-stat-sub">—</span>
+              </div>
+              <div class="export-stat-card">
+                <span class="export-stat-label">Volume &amp; Surface</span>
+                <span id="export-stat-vol" class="export-stat-val">—</span>
+                <span id="export-stat-area" class="export-stat-sub">—</span>
+              </div>
+              <div class="export-stat-card">
+                <span class="export-stat-label">Mesh Complexity</span>
+                <span id="export-stat-facets" class="export-stat-val">—</span>
+                <span id="export-stat-filesize" class="export-stat-sub">—</span>
+              </div>
+              <div class="export-stat-card">
+                <span class="export-stat-label">Estimated Filament</span>
+                <span id="export-stat-filament" class="export-stat-val">—</span>
+                <span id="export-stat-filament-sub" class="export-stat-sub">—</span>
+              </div>
+              <div class="export-stat-card">
+                <span class="export-stat-label">Bed Contact Area</span>
+                <span id="export-stat-bed" class="export-stat-val">—</span>
+                <span class="export-stat-sub">First-layer footprint</span>
+              </div>
+              <div class="export-stat-card">
+                <span class="export-stat-label">Overhang Estimate</span>
+                <span id="export-stat-overhang" class="export-stat-val">—</span>
+                <span class="export-stat-sub">Downward faces &gt; 45°</span>
+              </div>
+            </div>
+
+            <div id="export-overrides-box" class="export-section" style="display:none;">
+              <span class="studio-label">Active Overrides Included</span>
+              <div id="export-overrides-chips" class="export-overrides-chips"></div>
+            </div>
+          </div>
+        </div>
+        <div class="export-modal-footer">
+          <div id="export-status-text" class="export-status-text">Ready to export.</div>
+          <div class="studio-row">
+            <button id="btn-export-cancel" class="btn" type="button">Cancel</button>
+            <button id="btn-export-confirm" class="btn btn-primary" type="button">⬇ Export 3MF</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="slice-check-modal-backdrop" class="studio-modal-backdrop" role="dialog" aria-modal="true" aria-label="Slicer Dry-Run Check">
+      <div class="studio-modal slice-check-modal">
+        <div class="studio-modal-header">
+          <div class="studio-modal-title">
+            <span>🧪 Headless Slicer Dry-Run</span>
+            <span id="slice-check-src-badge" class="badge badge-ok" style="font-size:10px;">—</span>
+          </div>
+          <button id="btn-slice-check-close" class="dock-btn" type="button" title="Close Slice Check">×</button>
+        </div>
+        <div class="slice-check-body">
+          <div class="slice-check-left">
+            <div class="studio-field">
+              <span class="studio-label">Installed Slicers</span>
+              <div id="slice-check-slicers" style="display:flex;flex-direction:column;gap:6px;"></div>
+            </div>
+
+            <div class="studio-field">
+              <label class="studio-label" for="slice-check-printer">Target Printer / Bed (from Export)</label>
+              <select id="slice-check-printer" class="studio-select"></select>
+            </div>
+
+            <div class="studio-row" style="gap:8px;">
+              <div class="studio-field" style="flex:1;">
+                <label class="studio-label" for="slice-check-timeout">Timeout (sec)</label>
+                <input id="slice-check-timeout" type="number" min="15" max="600" step="15" value="120" class="studio-select" />
+              </div>
+              <div class="studio-field" style="flex:1;">
+                <label class="studio-label" for="slice-check-layer">Layer Height (mm)</label>
+                <input id="slice-check-layer" type="number" min="0.08" max="0.32" step="0.04" value="0.20" class="studio-select" />
+              </div>
+            </div>
+
+            <div class="studio-field">
+              <label class="slice-slicer-label" style="padding:2px 0;">
+                <input id="slice-check-apply-overrides" type="checkbox" checked />
+                <span>Apply Active Customizer Overrides</span>
+              </label>
+            </div>
+
+            <div class="studio-field">
+              <div class="studio-row" style="justify-content:space-between;">
+                <span class="studio-label">Report Location</span>
+                <div class="studio-row" style="gap:4px;">
+                  <button id="btn-slice-open-folder" type="button" class="export-angle-btn" style="padding:2px 6px;font-size:10px;">Open Folder</button>
+                  <button id="btn-slice-copy-path" type="button" class="export-angle-btn" style="padding:2px 6px;font-size:10px;">Copy Path</button>
+                </div>
+              </div>
+              <div id="slice-check-report-path" class="slice-report-path">Waiting for run…</div>
+            </div>
+          </div>
+
+          <div class="slice-check-right" id="slice-check-results">
+            <div class="slice-card">
+              <div class="slice-card-title">Ready to dry-run</div>
+              <div style="font-size:11.5px;color:#94a3b8;line-height:1.5;">
+                Exports the current view to STL and runs each checked slicer headlessly to detect bed overflow, non-manifold edges, low adhesion, floating geometry, and print time / filament usage. Writes both Markdown and JSON reports (plus <code>latest.md</code>) for the agent to inspect.
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="export-modal-footer">
+          <div id="slice-check-status" class="export-status-text">Select slicers and click Run Slice Check.</div>
+          <div class="studio-row">
+            <button id="btn-slice-send-chat" class="btn" type="button" style="display:none;" title="Send report summary and path to chat">Send Summary to Chat</button>
+            <button id="btn-slice-cancel" class="btn" type="button">Close</button>
+            <button id="btn-slice-run" class="btn btn-primary" type="button">🧪 Run Slice Check</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="studio-modal-backdrop" class="studio-modal-backdrop" role="dialog" aria-modal="true" aria-label="Studio Render">
+      <div class="studio-modal">
+        <div class="studio-modal-header">
+          <div class="studio-modal-title">
+            <span>📸 Studio Tabletop Render</span>
+            <span id="studio-src-badge" class="badge badge-ok" style="font-size:10px;">—</span>
+          </div>
+          <div class="studio-row">
+            <button id="btn-studio-pick-stl" class="btn" type="button" title="Pick any .scad, .3mf, or .stl file">Pick Model…</button>
+            <button id="btn-studio-close" class="dock-btn" type="button" title="Close Studio Render">×</button>
+          </div>
+        </div>
+        <div class="studio-modal-body">
+          <div class="studio-controls">
+            <div class="studio-field">
+              <div class="studio-row" style="justify-content:space-between;">
+                <span class="studio-label">Detected Parts & Colors</span>
+                <span id="studio-parts-count" style="font-size:10.5px;color:#94a3b8;">0 parts</span>
+              </div>
+              <div id="studio-parts-list" class="studio-parts-list">
+                <div style="font-size:11px;color:#64748b;padding:4px 0;">Preparing parts…</div>
+              </div>
+            </div>
+
+            <div class="studio-field">
+              <span class="studio-label">Apply Quick Filament Swatch (Selected / All)</span>
+              <div id="studio-swatches" class="studio-swatches">
+                <button type="button" class="studio-swatch active" data-color="#c8a86b" style="background:#c8a86b" title="Warm Sand / Tan"></button>
+                <button type="button" class="studio-swatch" data-color="#3a404a" style="background:#3a404a" title="Charcoal Slate"></button>
+                <button type="button" class="studio-swatch" data-color="#b85d43" style="background:#b85d43" title="Terracotta"></button>
+                <button type="button" class="studio-swatch" data-color="#5d6e4e" style="background:#5d6e4e" title="Olive Drab"></button>
+                <button type="button" class="studio-swatch" data-color="#e3dccb" style="background:#e3dccb" title="Ivory Bone"></button>
+                <button type="button" class="studio-swatch" data-color="#d4a74a" style="background:#d4a74a" title="Brass Gold"></button>
+                <button type="button" class="studio-swatch" data-color="#486b8a" style="background:#486b8a" title="Steel Blue"></button>
+                <button type="button" class="studio-swatch" data-color="#8c3b3b" style="background:#8c3b3b" title="Crimson"></button>
+                <input id="studio-color-picker" class="studio-color-input" type="color" value="#c8a86b" title="Custom default color" />
+              </div>
+            </div>
+
+            <div class="studio-field">
+              <span class="studio-label">Default Finish</span>
+              <div class="studio-row">
+                <select id="studio-finish" class="select" style="flex:1">
+                  <option value="matte" selected>Matte PLA</option>
+                  <option value="satin">Satin / Silk PLA</option>
+                  <option value="metallic">Metallic Filament</option>
+                  <option value="resin">Matte Primer Resin</option>
+                </select>
+              </div>
+              <label class="lib-toggle-row" style="padding:2px 0;">
+                <input id="studio-layer-lines" type="checkbox" checked />
+                <span>Subtle 0.2mm FDM layer lines</span>
+              </label>
+            </div>
+
+            <div class="studio-field">
+              <span class="studio-label">Tabletop Surface</span>
+              <select id="studio-tabletop" class="select">
+                <option value="oak" selected>Warm Oak Workbench</option>
+                <option value="walnut">Dark Walnut Desk</option>
+                <option value="slate">Dark Slate Stone</option>
+                <option value="mat">Tabletop Gaming Mat</option>
+                <option value="studio">Clean Studio Sweep</option>
+              </select>
+            </div>
+
+            <div class="studio-field">
+              <span class="studio-label">32mm Scale Figure</span>
+              <label class="lib-toggle-row" style="padding:2px 0;">
+                <input id="studio-scale-fig" type="checkbox" checked />
+                <span>Include 32mm figure for scale</span>
+              </label>
+              <div class="studio-row">
+                <select id="studio-fig-side" class="select" style="flex:1">
+                  <option value="right" selected>Place on Right</option>
+                  <option value="left">Place on Left</option>
+                </select>
+                <input id="studio-fig-color" class="studio-color-input" type="color" value="#7a828e" title="Scale figure color" />
+              </div>
+              <div class="studio-row">
+                <span id="studio-fig-label" style="flex:1;font-size:11px;color:#94a3b8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Bundled 32mm Mini</span>
+                <button id="btn-studio-pick-fig" class="lib-mini-btn" type="button" title="Pick a custom miniature .stl">Custom STL…</button>
+              </div>
+            </div>
+
+            <div class="studio-field">
+              <span class="studio-label">Camera & Aspect Ratio</span>
+              <div class="studio-row">
+                <select id="studio-angle" class="select" style="flex:1">
+                  <option value="hero" selected>Hero 3/4 Iso</option>
+                  <option value="low">Low Tabletop</option>
+                  <option value="front">Front Angle</option>
+                  <option value="top">Top-Down</option>
+                </select>
+                <select id="studio-aspect" class="select" style="flex:1">
+                  <option value="4:3" selected>4:3 Cover</option>
+                  <option value="3:4">3:4 App Cover</option>
+                  <option value="16:9">16:9 Wide</option>
+                  <option value="1:1">1:1 Square</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="studio-field">
+              <span class="studio-label">Quality</span>
+              <select id="studio-quality" class="select">
+                <option value="fast" selected>Fast Cycles Denoised (36 samples)</option>
+                <option value="high">High Quality Cycles (112 samples)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="studio-preview-pane">
+            <div class="studio-view-bar">
+              <div class="studio-view-pills">
+                <button id="btn-studio-tab-3d" class="studio-view-pill active" type="button">🧭 3D Composition Preview</button>
+                <button id="btn-studio-tab-render" class="studio-view-pill" type="button">✨ Blender Cycles Render</button>
+              </div>
+              <div class="studio-row">
+                <button id="btn-studio-fit" class="btn" type="button" style="height:24px;padding:0 8px;font-size:11px;" title="Reframe model and scale figure to fit chosen viewport">⌖ Fit View</button>
+                <label class="lib-toggle-row" style="padding:0;font-size:11px;" title="Send your exact 3D viewfinder camera position, angle, and zoom to Blender">
+                  <input id="studio-use-3d-angle" type="checkbox" checked />
+                  <span>Match 3D View (Angle &amp; Zoom)</span>
+                </label>
+              </div>
+            </div>
+            <div id="studio-stage" class="studio-stage">
+              <div id="studio-3d-host" class="studio-3d-host"></div>
+              <img id="studio-result-img" alt="Studio render preview" style="display:none;" />
+              <div id="studio-stage-empty" class="studio-stage-empty" style="display:none;">
+                Prepare parts or pick a model on the left, then click <strong>Render Scene</strong>.
+              </div>
+              <div id="studio-stage-busy" class="studio-stage-busy">
+                <div id="studio-busy-title" style="font-size:16px;">⚙️ Rendering in Blender Cycles…</div>
+                <div id="studio-busy-sub" style="color:#cbd5e1;font-size:11px;">Preparing STL and lighting scene</div>
+              </div>
+            </div>
+            <div class="studio-footer">
+              <span id="studio-meta-text" class="metric-val" style="font-size:11px;">Ready</span>
+              <div class="studio-row">
+                <button id="btn-studio-save" class="btn" type="button" disabled>💾 Save PNG…</button>
+                <button id="btn-studio-go" class="btn btn-studio-accent" type="button">📸 Render Scene</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div id="new-scad-backdrop" class="new-scad-backdrop" role="dialog" aria-modal="true" aria-label="Create New SCAD File">
+      <div class="new-scad-modal">
+        <h3>
+          <span>📄 New Blank .scad File</span>
+          <button id="btn-new-scad-close" class="dock-btn" type="button" title="Close">×</button>
+        </h3>
+        <label class="new-scad-field">
+          <span>File Name</span>
+          <input id="new-scad-name" type="text" placeholder="my_model.scad" />
+        </label>
+        <label class="new-scad-field">
+          <span>Folder</span>
+          <select id="new-scad-folder"></select>
+        </label>
+        <div class="new-scad-footer">
+          <button id="btn-new-scad-cancel" class="btn" type="button">Cancel</button>
+          <button id="btn-new-scad-create" class="btn btn-primary" type="button">Create &amp; Edit</button>
+        </div>
+      </div>
+    </div>
+    <div id="delete-scad-backdrop" class="new-scad-backdrop" role="dialog" aria-modal="true" aria-label="Delete SCAD File">
+      <div class="new-scad-modal">
+        <h3>
+          <span>🗑 Delete Model</span>
+          <button id="btn-delete-scad-close" class="dock-btn" type="button" title="Close">×</button>
+        </h3>
+        <div id="delete-scad-msg" style="font-size:12.5px;line-height:1.45;word-break:break-word;">
+          Delete this model?
+        </div>
+        <div style="font-size:11px;color:#94a3b8;">
+          The file (and any matching Customizer <code>.json</code> preset) will be moved to the Recycle Bin.
+        </div>
+        <div class="new-scad-footer">
+          <button id="btn-delete-scad-cancel" class="btn" type="button">Cancel</button>
+          <button id="btn-delete-scad-confirm" class="btn btn-danger" type="button">Delete</button>
+        </div>
       </div>
     </div>
   </div>

@@ -45,8 +45,20 @@ async function main() {
     "app_export",
     "app_save_params",
     "app_get_source",
+    "app_save_source",
     "app_sync_tabs",
+    "app_import_scad",
+    "app_library_action",
+    "app_get_thumbnail",
     "app_open_standalone",
+    "app_pick_stl",
+    "app_studio_prepare",
+    "app_studio_render",
+    "app_save_studio_render",
+    "app_slicer_list",
+    "app_slicer_check",
+    "app_slicer_check_status",
+    "app_open_folder",
   ]) {
     app.api(`/api/${name}`, (data) => handlers.handleApi(name, data));
   }

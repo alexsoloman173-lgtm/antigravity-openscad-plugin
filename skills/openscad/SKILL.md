@@ -15,7 +15,8 @@ Design parametric CAD models in OpenSCAD, stream interactive 3D previews into An
 
 Tools exposed by the bundled MCP server (match by suffix if prefixed):
 
-- `openscad_preview` — Compiles the `.scad` file (or inline `scadCode`), updates the interactive 3D live preview pane (`OpenSCAD 3D`), and returns bounding box (`mm`), volume (`cm³`), facet count, watertightness, Customizer parameters, and compile logs.
+- `openscad_stream_preview` — Compiles the `.scad` file (or inline `scadCode`), streams live playback updates to the standalone popout window or any already-open OpenSCAD 3D pane **without** revealing the Antigravity sidebar, and reports bounding box (`mm`), volume (`cm³`), facet count, watertightness, viewer status, and compile logs. Prefer this for all live edits.
+- `openscad_preview` — Same compilation and payload as `openscad_stream_preview`, plus opens/reveals the interactive 3D live preview inside Antigravity's side pane (`OpenSCAD 3D`). Only call this when `openscad_stream_preview` reports no active viewer window is open.
 - `openscad_render_views` — Renders PNGs (`iso`, `top`, `front`, `right`, `back`, `left`, `bottom`) via OpenSCAD CLI for visual inspection with `read_file`.
 - `openscad_validate` — Headless syntax, bounding box, volume, and watertight manifold check without changing the active viewer pane.
 - `openscad_export` — Exports `.3mf` (supports `lazyUnion: true` for multi-object assemblies) or binary `.stl`, optionally with `-D` parameter overrides.
@@ -32,18 +33,26 @@ The server automatically injects local `libraries/` (including `BOSL2` and `grid
    - Put all user-facing Customizer parameters at the top before the first `{`, `module`, or `function`. See [customizer.md](./references/customizer.md).
    - Keep internal constants (`$fn`, `epsilon`, `layer_height`) inside `/* [Hidden] */`.
    - Use `epsilon = 0.01` to extend cutters past faces in `difference()` so faces never z-fight.
+   - **Prevent internal void cavities ("Split to Objects" cleanliness)**: A mesh can be 100% watertight manifold and still contain hidden **negative-volume internal air pockets** or coplanar kiss slivers. When a user runs **Split → To Objects** in Bambu Studio / OrcaSlicer / PrusaSlicer on an STL, the slicer splits *every* disconnected shell onto the build plate — turning microscopic internal cavities (`< 0.20 mm` tall, inverted normals) into standalone objects that fail slicing with *"No layers were detected"*. Always follow these modeling rules:
+     1. **Never seal over surface relief with shallow trim/straps/caps**: Any hardware, strap, lid, bartop, or mating slab placed over grooved/textured geometry (wood grain, V-fissures, clinker laps, linenfold pleats, plank bevels) must penetrate **deeper than the deepest groove/fissure** (or all the way into a solid inner core), and surfaces that will be covered by another solid should be **flat** (`top_grained = false`).
+     2. **Always include a continuous solid inner core** in multi-layer/framed assemblies (e.g., plaster-and-timber carcasses) so recessed panels, rails, and top caps never leave a sealed horizontal or vertical air gap between them.
+     3. **Overlap mating parts by `0.2–0.5 mm`, never coplanarly kiss**: Placing a lid/hem/buckle at the exact Z of the surface below (`z = h` or `z = h + 0.02`) creates a disconnected floating shell or zero-thickness sliver; embed it `>= 0.25 mm` into the supporting body.
+     4. **Keep lofted/recessed polyhedron rings strictly monotonic**: When building chamfered pocket cutters (`difference()`), clamp chamfer depth strictly below recess depth (`ms < reveal_d`) so rings never fold backward and self-intersect.
+     5. **Verify shell count on multi-object plates**: On multi-piece plates, confirm `total_disconnected_shells == expected_physical_pieces` (zero negative-volume internal void shells and zero elevated floating micro-shells) before concluding.
    - Prefer `include <BOSL2/std.scad>` (`cuboid`, `cyl`, `up`/`right`/`fwd`, `attach`, `diff`) for mechanical parts and rounded edges. See [bosl2-cheatsheet.md](./references/bosl2-cheatsheet.md).
    - Echo key derived dimensions (`echo(str(...));`) so clearance math is auditable.
 3. **Update Live 3D Preview Step-by-Step**:
-   - Call `openscad_preview` with `filePath` after each incremental change so the live 3D viewer switches into **Agent Live Playback** mode in Antigravity's side pane.
+   - Call `openscad_stream_preview` with `filePath` after each incremental change so the standalone popout window (or any already-open side pane) receives **Agent Live Playback** updates without unexpectedly revealing Antigravity's sidebar. Only call `openscad_preview` once if `openscad_stream_preview` reports that no standalone popout or open pane is active.
    - Always pass a concise 1-line `stepSummary` (plus `stepIndex` and `totalSteps` for multi-step builds, and optional `focusBox: { center: [x,y,z], size: [dx,dy,dz] }` for small local details) so the viewer streams your progress summary, highlights code & parameter diffs, and automatically flies the camera to the changed geometry.
 4. **Verify Numerically & Visually (Required)**:
    - Check `openscad_preview` output: confirm `0` errors, expected `Size: X × Y × Z mm`, positive volume, and `Watertight manifold`.
    - Call `openscad_render_views` (at minimum `["iso", "top", "front", "right"]`) and inspect the PNG files with `read_file` to catch inverted cutouts, floating parts, misaligned holes, or clipped walls.
    - For tight internal clearances or hollow walls, add a temporary `projection(cut = true)` slice or tell the user to scrub the **Section** Z-slice slider in the live 3D viewer.
-5. **Iterate & Export**:
+   - **Multi-Part Moving / Mating Assemblies Only**: When designing or modifying parts that hinge, slide, or snap together (e.g., box lids/hinges, snap latches, sliding dovetails, slide-in cartridges), run the 3-tier assembly simulation scripts (`kinematic_checker.py`, `mujoco_simulator.py`, `snap_fit_analyzer.py`) documented in [Assembly Simulation](./references/assembly-simulation.md) to verify collision-free motion and safe snap strain. **Skip** simulation on single static parts or cosmetic changes.
+5. **Iterate & Export (Named 3MF for Multi-Part Plates)**:
    - Fix only what visual/numeric checks reveal, re-preview, and re-inspect.
-   - Export `.3mf` (or `.stl`) via `openscad_export` once verified, and summarize print orientation + slicer settings. See [printing-bambu.md](./references/printing-bambu.md).
+   - **Always Tag Multi-Part Assemblies & Plates for 3MF**: Whenever authoring a `.scad` with multiple printable parts (`plate`, `assembly`, or multi-part kits), `use <fast_prims.scad>` and wrap each top-level part (at root level or inside top-level `if`/`for` blocks — never collapsed inside a single wrapper module) with `tag_part("Sensible_Name")`. Use matching prefixes/suffixes for paired parts (e.g. `Rugged_Box_Base`, `Rugged_Box_Lid`, `Latch_1`, `Latch_2` or `01_fence_high_cassette`, `01_fence_high_insert`) so makers can immediately identify matching parts in Bambu Studio's **Objects** panel.
+   - Export multi-object plates using `python ".../scripts/export_named_3mf.py" <file.scad> -o <out.3mf>` (or `openscad_export` for single STLs/3MFs). See [printing-bambu.md](./references/printing-bambu.md).
 
 ## Minimal Script Skeleton (BOSL2 + Customizer)
 
@@ -96,5 +105,8 @@ To keep `--backend=Manifold` compiles sub-second:
 ## Reference Guides
 
 - [BOSL2 Cheatsheet](./references/bosl2-cheatsheet.md) — Verified primitives, transforms, distributors, rounding, and anchors from your local `BOSL2` installation.
+- [Fasteners & Hardware](./references/fasteners-and-hardware.md) — Machine bolts, counterbores, nut traps, heat-set inserts, and printable threads using `BOSL2/screws.scad`, `threads-scad`, and `NopSCADlib`.
+- [Gridfinity & Rounding Guide](./references/gridfinity-guide.md) — `gridfinity-rebuilt`, `gridfinity_extended_openscad`, and `Round-Anything` usage and specs.
 - [Customizer Annotations](./references/customizer.md) — Slider, dropdown, checkbox, vector, and tab group syntax parsed by OpenSCAD and the live viewer.
 - [3D Printing & Bambu Studio Tips](./references/printing-bambu.md) — Clearances, print orientation, overhangs, PLA/PETG selection, and multi-object 3MF export.
+- [Assembly Simulation](./references/assembly-simulation.md) — When and how to run `kinematic_checker.py`, `mujoco_simulator.py`, and `snap_fit_analyzer.py` for multi-part hinges, sliding fits, and snap latches.

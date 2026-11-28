@@ -5,15 +5,36 @@ import * as os from "node:os";
 import {
   AgentStreamMeta,
   CompileResult,
+  LibraryFolderEntry,
   ScadFileEntry,
+  autoOrganizeScadWorkspace,
   compileToStl,
+  createLibraryFolder,
+  createNewScadFile,
+  deleteScadFiles,
   exportModelFile,
   getCachedStl,
+  getOrRenderScadThumbnail,
+  importScadFromDialog,
+  listLibraryFolders,
   listScadFiles,
+  moveScadFiles,
   pickSaveFileDialog,
+  pickSingleModelFileDialog,
+  pickSingleStlDialog,
+  prepareStudioModel,
   readScadSource,
+  renderStudioScene,
   saveParamsToScad,
+  saveScadSource,
 } from "./openscad.js";
+import {
+  SlicerId,
+  discoverSlicers,
+  getSlicerCheckRun,
+  openFolderInExplorer,
+  startSlicerCheckRun,
+} from "./slicer_check.js";
 
 export interface ViewerHandlerOptions {
   dataDir: string;
@@ -49,6 +70,7 @@ async function fileExists(p: string): Promise<boolean> {
 
 export function createViewerHandlers(opts: ViewerHandlerOptions) {
   const stateFile = path.join(opts.dataDir, "state.json");
+  const downloadsDir = path.join(os.homedir(), "Downloads");
   let latestModel: CompileResult | null = null;
   const knownWsFiles = new Map<string, { paths: Set<string>; initMs: number; lastScanMs: number }>();
 
@@ -135,6 +157,7 @@ export function createViewerHandlers(opts: ViewerHandlerOptions) {
   }): Promise<{
     model: CompileResult | null;
     availableFiles: ScadFileEntry[];
+    folders: LibraryFolderEntry[];
     workspaceDir: string;
   }> {
     let wsDir = await resolveWorkspaceDir(args.workspaceDir);
@@ -163,7 +186,8 @@ export function createViewerHandlers(opts: ViewerHandlerOptions) {
     }
 
     if (!targetPath) {
-      return { model: null, availableFiles, workspaceDir: wsDir };
+      const folders = await listLibraryFolders(wsDir, availableFiles);
+      return { model: null, availableFiles, folders, workspaceDir: wsDir };
     }
 
     const model = await compileToStl({
@@ -185,8 +209,9 @@ export function createViewerHandlers(opts: ViewerHandlerOptions) {
     if (!availableFiles.some((f) => f.fullPath.toLowerCase() === model.filePath.toLowerCase())) {
       availableFiles = await listScadFiles(wsDir);
     }
+    const folders = await listLibraryFolders(wsDir, availableFiles);
 
-    return { model, availableFiles, workspaceDir: wsDir };
+    return { model, availableFiles, folders, workspaceDir: wsDir };
   }
 
   return {
@@ -210,12 +235,16 @@ export function createViewerHandlers(opts: ViewerHandlerOptions) {
             latestModel &&
             (!st.lastFilePath || st.lastFilePath.toLowerCase() === latestModel.filePath.toLowerCase())
           ) {
-            const availableFiles = await listScadFiles(wsDir ?? latestModel.workspaceDir);
+            const effectiveWs = wsDir ?? latestModel.workspaceDir;
+            const availableFiles = await listScadFiles(effectiveWs);
+            const folders = await listLibraryFolders(effectiveWs, availableFiles);
             return {
               structuredContent: {
                 model: latestModel,
                 availableFiles,
-                workspaceDir: wsDir ?? latestModel.workspaceDir,
+                folders,
+                workspaceDir: effectiveWs,
+                downloadsDir,
                 openTabs: validTabs,
                 mcpUpdateSeq: st.mcpUpdateSeq ?? 0,
                 ...(st.lastAgentMeta ? { agentMeta: st.lastAgentMeta } : {}),
@@ -232,6 +261,7 @@ export function createViewerHandlers(opts: ViewerHandlerOptions) {
           return {
             structuredContent: {
               ...payload,
+              downloadsDir,
               openTabs: validTabs,
               mcpUpdateSeq: st.mcpUpdateSeq ?? 0,
               ...(st.lastAgentMeta ? { agentMeta: st.lastAgentMeta } : {}),
@@ -414,20 +444,51 @@ export function createViewerHandlers(opts: ViewerHandlerOptions) {
 
         case "app_export": {
           const filePath = String(data.filePath ?? "");
-          const format = data.format === "3mf" ? "3mf" : "stl";
+          const format: "stl" | "asciistl" | "3mf" =
+            data.format === "3mf"
+              ? "3mf"
+              : data.format === "asciistl"
+                ? "asciistl"
+                : "stl";
+          const ext = format === "3mf" ? "3mf" : "stl";
           const returnBytes = Boolean(data.returnBytes);
           const pickSavePath = Boolean(data.pickSavePath);
+          const lazyUnion =
+            typeof data.lazyUnion === "boolean" ? data.lazyUnion : format === "3mf";
+          const groupByColorAssembly =
+            typeof data.groupByColorAssembly === "boolean" ? data.groupByColorAssembly : true;
+          const slicerTarget = data.slicerTarget === "prusa" ? "prusa" : "bambu";
+          const maxExtruders =
+            typeof data.maxExtruders === "number" && Number.isFinite(data.maxExtruders)
+              ? data.maxExtruders
+              : undefined;
+          const printerProfile =
+            typeof data.printerProfile === "string" ? data.printerProfile : undefined;
+          const nozzleDiameter =
+            typeof data.nozzleDiameter === "string" ? data.nozzleDiameter : undefined;
+          const filamentType =
+            typeof data.filamentType === "string" ? data.filamentType : undefined;
+          const includeProjectConfig =
+            typeof data.includeProjectConfig === "boolean" ? data.includeProjectConfig : true;
+          const rawSuggested =
+            typeof data.suggestedName === "string" && data.suggestedName.trim()
+              ? data.suggestedName.trim().replace(/[<>:"/\\|?*]+/g, "_").replace(/\.(stl|3mf)$/i, "")
+              : path.basename(filePath, path.extname(filePath));
+          const suggestedFile = `${rawSuggested || "model"}.${ext}`;
+          const outputDir =
+            typeof data.outputDir === "string" && data.outputDir.trim()
+              ? data.outputDir.trim()
+              : undefined;
           let targetOut =
             typeof data.outputPath === "string" && data.outputPath.trim()
               ? data.outputPath.trim()
               : undefined;
 
           if (pickSavePath && !targetOut) {
-            const stem = path.basename(filePath, path.extname(filePath));
             const chosen = await pickSaveFileDialog(
-              path.dirname(filePath),
-              `${stem}.${format}`,
-              format
+              outputDir || downloadsDir,
+              suggestedFile,
+              ext
             );
             if (!chosen) {
               return { structuredContent: { cancelled: true } };
@@ -435,8 +496,12 @@ export function createViewerHandlers(opts: ViewerHandlerOptions) {
             targetOut = chosen;
           }
 
+          if (!pickSavePath && !returnBytes && !targetOut) {
+            targetOut = path.join(outputDir || downloadsDir, suggestedFile);
+          }
+
           if (returnBytes && !targetOut) {
-            targetOut = path.join(opts.dataDir, `tmp_export_${Date.now()}.${format}`);
+            targetOut = path.join(opts.dataDir, `tmp_export_${Date.now()}.${ext}`);
           }
 
           const res = await exportModelFile({
@@ -444,7 +509,14 @@ export function createViewerHandlers(opts: ViewerHandlerOptions) {
             outputPath: targetOut,
             format,
             workspaceDir: path.dirname(filePath),
-            lazyUnion: format === "3mf",
+            lazyUnion,
+            groupByColorAssembly,
+            slicerTarget,
+            maxExtruders,
+            printerProfile,
+            nozzleDiameter,
+            filamentType,
+            includeProjectConfig,
             overrides: (data.overrides as Record<string, unknown> | undefined) ?? {},
           });
 
@@ -481,6 +553,16 @@ export function createViewerHandlers(opts: ViewerHandlerOptions) {
           return { structuredContent: res };
         }
 
+        case "app_save_source": {
+          const filePath = String(data.filePath ?? "");
+          const content = String(data.content ?? "");
+          const wsDir = await resolveWorkspaceDir(
+            typeof data.workspaceDir === "string" ? data.workspaceDir : undefined
+          );
+          const res = await saveScadSource(filePath, content, wsDir);
+          return { isError: !res.ok, structuredContent: res };
+        }
+
         case "app_sync_tabs": {
           const openTabs = Array.isArray(data.openTabs)
             ? data.openTabs.filter((x): x is string => typeof x === "string")
@@ -492,6 +574,131 @@ export function createViewerHandlers(opts: ViewerHandlerOptions) {
             ...(activeFilePath ? { lastFilePath: activeFilePath } : {}),
           });
           return { structuredContent: { ok: true } };
+        }
+
+        case "app_import_scad": {
+          const mode = data.mode === "folder" ? "folder" : "file";
+          const wsDir = await resolveWorkspaceDir(
+            typeof data.workspaceDir === "string" ? data.workspaceDir : undefined
+          );
+          const targetFolder =
+            typeof data.targetFolder === "string" && data.targetFolder.trim()
+              ? data.targetFolder.trim()
+              : undefined;
+          const res = await importScadFromDialog({
+            mode,
+            workspaceDir: wsDir,
+            targetFolder,
+          });
+          const folders = await listLibraryFolders(wsDir, res.files);
+          return { structuredContent: { ...res, folders, workspaceDir: wsDir } };
+        }
+
+        case "app_library_action": {
+          const action = String(data.action ?? "list");
+          const wsDir = await resolveWorkspaceDir(
+            typeof data.workspaceDir === "string" ? data.workspaceDir : undefined
+          );
+          if (action === "create_folder") {
+            const folderPath = String(data.folderPath ?? "");
+            const created = await createLibraryFolder(wsDir, folderPath);
+            const files = await listScadFiles(wsDir);
+            const folders = await listLibraryFolders(wsDir, files);
+            return {
+              isError: !created.ok,
+              structuredContent: {
+                ...created,
+                files,
+                folders,
+                workspaceDir: wsDir,
+              },
+            };
+          }
+          if (action === "create_file") {
+            const fileName = String(data.fileName ?? "untitled.scad");
+            const targetFolder = typeof data.targetFolder === "string" ? data.targetFolder : "";
+            const initialContent =
+              typeof data.initialContent === "string" ? data.initialContent : undefined;
+            const created = await createNewScadFile(wsDir, fileName, targetFolder, initialContent);
+            const files = await listScadFiles(wsDir);
+            const folders = await listLibraryFolders(wsDir, files);
+            return {
+              isError: !created.ok,
+              structuredContent: {
+                ...created,
+                files,
+                folders,
+                workspaceDir: wsDir,
+              },
+            };
+          }
+          if (action === "move_files") {
+            const filePaths = Array.isArray(data.filePaths)
+              ? data.filePaths.filter((x): x is string => typeof x === "string")
+              : [];
+            const targetFolder = String(data.targetFolder ?? "");
+            const movedRes = await moveScadFiles(wsDir, filePaths, targetFolder);
+            const files = await listScadFiles(wsDir);
+            const folders = await listLibraryFolders(wsDir, files);
+            return {
+              structuredContent: {
+                ...movedRes,
+                files,
+                folders,
+                workspaceDir: wsDir,
+              },
+            };
+          }
+          if (action === "delete_files") {
+            const filePaths = Array.isArray(data.filePaths)
+              ? data.filePaths.filter((x): x is string => typeof x === "string")
+              : [];
+            const delRes = await deleteScadFiles(wsDir, filePaths);
+            const files = await listScadFiles(wsDir);
+            const folders = await listLibraryFolders(wsDir, files);
+            return {
+              isError: delRes.deleted.length === 0 && delRes.errors.length > 0,
+              structuredContent: {
+                ...delRes,
+                files,
+                folders,
+                workspaceDir: wsDir,
+              },
+            };
+          }
+          if (action === "auto_organize") {
+            const orgRes = await autoOrganizeScadWorkspace(wsDir);
+            const files = await listScadFiles(wsDir);
+            const folders = await listLibraryFolders(wsDir, files);
+            return {
+              structuredContent: {
+                ...orgRes,
+                files,
+                folders,
+                workspaceDir: wsDir,
+              },
+            };
+          }
+          const files = await listScadFiles(wsDir);
+          const folders = await listLibraryFolders(wsDir, files);
+          return {
+            structuredContent: { files, folders, workspaceDir: wsDir },
+          };
+        }
+
+        case "app_get_thumbnail": {
+          const filePath = String(data.filePath ?? "");
+          const wsDir = await resolveWorkspaceDir(
+            typeof data.workspaceDir === "string" ? data.workspaceDir : undefined
+          );
+          const force = Boolean(data.force);
+          const res = await getOrRenderScadThumbnail({
+            filePath,
+            workspaceDir: wsDir,
+            dataDir: opts.dataDir,
+            force,
+          });
+          return { structuredContent: res };
         }
 
         case "app_open_standalone": {
@@ -601,6 +808,219 @@ export function createViewerHandlers(opts: ViewerHandlerOptions) {
           }
 
           return { structuredContent: { ok: true, url, serverRunning: running } };
+        }
+
+        case "app_pick_stl": {
+          const wsDir = await resolveWorkspaceDir(
+            typeof data.workspaceDir === "string" ? data.workspaceDir : undefined
+          );
+          const defaultDir =
+            typeof data.defaultDir === "string" && data.defaultDir.trim()
+              ? data.defaultDir.trim()
+              : wsDir;
+          const title =
+            typeof data.title === "string" && data.title.trim()
+              ? data.title.trim()
+              : "Select an STL file";
+          const picked = Boolean(data.allowMultiFormat)
+            ? await pickSingleModelFileDialog(defaultDir, title)
+            : await pickSingleStlDialog(defaultDir, title);
+          return {
+            structuredContent: picked
+              ? { cancelled: false, filePath: picked, fileName: path.basename(picked) }
+              : { cancelled: true },
+          };
+        }
+
+        case "app_studio_prepare": {
+          const wsDir = await resolveWorkspaceDir(
+            typeof data.workspaceDir === "string" ? data.workspaceDir : undefined
+          );
+          const filePath = typeof data.filePath === "string" ? data.filePath.trim() : "";
+          try {
+            const res = await prepareStudioModel({
+              filePath: filePath || undefined,
+              workspaceDir: wsDir,
+              dataDir: opts.dataDir,
+              overrides: (data.overrides as Record<string, unknown> | undefined) ?? undefined,
+              scaleFigurePath:
+                typeof data.scaleFigurePath === "string" ? data.scaleFigurePath : undefined,
+            });
+            return { structuredContent: { ...res } };
+          } catch (err: unknown) {
+            return {
+              isError: true,
+              error: err instanceof Error ? err.message : String(err),
+              structuredContent: {
+                ok: false,
+                parts: [],
+                error: err instanceof Error ? err.message : String(err),
+              },
+            };
+          }
+        }
+
+        case "app_studio_render": {
+          const wsDir = await resolveWorkspaceDir(
+            typeof data.workspaceDir === "string" ? data.workspaceDir : undefined
+          );
+          const filePath = typeof data.filePath === "string" ? data.filePath.trim() : "";
+          const parts = Array.isArray(data.parts)
+            ? (data.parts as Array<Record<string, unknown>>).map((p) => ({
+                id: typeof p.id === "string" ? p.id : undefined,
+                name: typeof p.name === "string" ? p.name : undefined,
+                stlPath: String(p.stlPath ?? ""),
+                color: typeof p.color === "string" ? p.color : undefined,
+                finish:
+                  typeof p.finish === "string"
+                    ? (p.finish as "matte" | "satin" | "metallic" | "resin")
+                    : undefined,
+                layerLines: p.layerLines !== undefined ? Boolean(p.layerLines) : undefined,
+                visible: p.visible !== undefined ? Boolean(p.visible) : true,
+              }))
+            : undefined;
+          const parseVec3 = (v: unknown): [number, number, number] | undefined =>
+            Array.isArray(v) &&
+            v.length === 3 &&
+            v.every((n) => typeof n === "number" && Number.isFinite(n))
+              ? (v as [number, number, number])
+              : undefined;
+          const cameraDir = parseVec3(data.cameraDir);
+          const cameraPos = parseVec3(data.cameraPos);
+          const cameraTarget = parseVec3(data.cameraTarget);
+
+          if (!filePath && (!parts || parts.length === 0)) {
+            return { isError: true, error: "No SCAD/STL/3MF file or parts specified." };
+          }
+          try {
+            const res = await renderStudioScene({
+              filePath: filePath || undefined,
+              parts,
+              workspaceDir: wsDir,
+              dataDir: opts.dataDir,
+              overrides: (data.overrides as Record<string, unknown> | undefined) ?? undefined,
+              modelColor: typeof data.modelColor === "string" ? data.modelColor : undefined,
+              modelFinish:
+                typeof data.modelFinish === "string"
+                  ? (data.modelFinish as "matte" | "satin" | "metallic" | "resin")
+                  : undefined,
+              layerLines: data.layerLines !== undefined ? Boolean(data.layerLines) : true,
+              tabletop:
+                typeof data.tabletop === "string"
+                  ? (data.tabletop as "oak" | "walnut" | "slate" | "mat" | "studio")
+                  : undefined,
+              includeScaleFigure:
+                data.includeScaleFigure !== undefined ? Boolean(data.includeScaleFigure) : true,
+              scaleFigurePath:
+                typeof data.scaleFigurePath === "string" ? data.scaleFigurePath : undefined,
+              scaleFigureSide: data.scaleFigureSide === "left" ? "left" : "right",
+              scaleFigureColor:
+                typeof data.scaleFigureColor === "string" ? data.scaleFigureColor : undefined,
+              cameraAngle:
+                typeof data.cameraAngle === "string"
+                  ? (data.cameraAngle as "hero" | "low" | "front" | "top")
+                  : undefined,
+              cameraDir,
+              cameraPos,
+              cameraTarget,
+              aspectRatio:
+                typeof data.aspectRatio === "string"
+                  ? (data.aspectRatio as "4:3" | "3:4" | "16:9" | "1:1")
+                  : undefined,
+              quality: data.quality === "high" ? "high" : "fast",
+            });
+            return { structuredContent: { ...res } };
+          } catch (err: unknown) {
+            return {
+              isError: true,
+              error: err instanceof Error ? err.message : String(err),
+              structuredContent: {
+                ok: false,
+                error: err instanceof Error ? err.message : String(err),
+              },
+            };
+          }
+        }
+
+        case "app_save_studio_render": {
+          const srcPath = String(data.sourcePngPath ?? "").trim();
+          if (!srcPath || !(await fileExists(srcPath))) {
+            return { isError: true, error: "Rendered image file no longer exists on disk." };
+          }
+          const wsDir = await resolveWorkspaceDir(
+            typeof data.workspaceDir === "string" ? data.workspaceDir : undefined
+          );
+          const defaultName =
+            typeof data.defaultName === "string" && data.defaultName.trim()
+              ? data.defaultName.trim()
+              : "studio_render.png";
+          const chosen = await pickSaveFileDialog(wsDir, defaultName, "png");
+          if (!chosen) {
+            return { structuredContent: { cancelled: true } };
+          }
+          await fs.mkdir(path.dirname(chosen), { recursive: true });
+          await fs.copyFile(srcPath, chosen);
+          return { structuredContent: { cancelled: false, savedPath: chosen } };
+        }
+
+        case "app_slicer_list": {
+          const force = Boolean(data.force);
+          const slicers = await discoverSlicers(force);
+          const reportDir = path.join(opts.dataDir, "slicer_reports");
+          return { structuredContent: { slicers, reportDir } };
+        }
+
+        case "app_slicer_check": {
+          const filePath = String(data.filePath ?? "").trim();
+          if (!filePath) {
+            return { isError: true, error: "No .scad file specified for Slice Check." };
+          }
+          const validIds: SlicerId[] = ["bambu", "orca", "prusa"];
+          const slicers = Array.isArray(data.slicers)
+            ? (data.slicers.filter((x): x is SlicerId =>
+                typeof x === "string" && validIds.includes(x as SlicerId)
+              ) as SlicerId[])
+            : undefined;
+          const report = await startSlicerCheckRun({
+            filePath,
+            dataDir: opts.dataDir,
+            overrides: (data.overrides as Record<string, unknown> | undefined) ?? {},
+            slicers,
+            printerProfile:
+              typeof data.printerProfile === "string" ? data.printerProfile : undefined,
+            nozzleDiameter:
+              typeof data.nozzleDiameter === "string" ? data.nozzleDiameter : undefined,
+            filamentType:
+              typeof data.filamentType === "string" ? data.filamentType : undefined,
+            layerHeightMm:
+              typeof data.layerHeightMm === "number" && Number.isFinite(data.layerHeightMm)
+                ? data.layerHeightMm
+                : undefined,
+            timeoutSec:
+              typeof data.timeoutSec === "number" && Number.isFinite(data.timeoutSec)
+                ? data.timeoutSec
+                : 120,
+          });
+          return { structuredContent: report };
+        }
+
+        case "app_slicer_check_status": {
+          const runId = String(data.runId ?? "").trim();
+          const report = getSlicerCheckRun(runId);
+          if (!report) {
+            return { isError: true, error: `Unknown slicer check runId: ${runId}` };
+          }
+          return { structuredContent: report };
+        }
+
+        case "app_open_folder": {
+          const folderPath = String(data.folderPath ?? "").trim();
+          if (!folderPath) {
+            return { isError: true, error: "No folderPath specified." };
+          }
+          await fs.mkdir(folderPath, { recursive: true }).catch(() => {});
+          openFolderInExplorer(folderPath);
+          return { structuredContent: { ok: true, folderPath } };
         }
 
         default:

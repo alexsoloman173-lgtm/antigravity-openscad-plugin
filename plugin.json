@@ -1,8 +1,8 @@
 {
   "name": "openscad",
   "displayName": "OpenSCAD 3D Studio",
-  "description": "Parametric OpenSCAD CAD skill and interactive 3D live preview MCP App inside Antigravity, with BOSL2, Manifold validation, multi-angle visual QA, Customizer sliders, and STL/3MF export.",
-  "version": "1.0.0",
+  "description": "Parametric OpenSCAD CAD skill and interactive 3D live preview MCP App inside Antigravity, with BOSL2, Manifold validation, multi-angle visual QA, headless slicer checks, Blender studio rendering, named 3MF export, and assembly physics simulation.",
+  "version": "1.1.0",
   "author": "alexsoloman173-lgtm",
   "repository": "https://github.com/alexsoloman173-lgtm/antigravity-openscad-plugin",
   "logo": "assets/logo.svg",

@@ -22,10 +22,14 @@ In the Antigravity **OpenSCAD 3D** viewer, click the **Plate** HUD pill to cycle
 - Keep overhangs `<= 45°` from vertical when possible; use `teardrop()` or `chamfer` on horizontal circular holes to avoid top sag without supports.
 - Add small exterior chamfers (`0.4`–`0.8 mm`) on bottom bed-facing edges (`chamfer1=0.6`) to prevent elephant's-foot lip interference and soften sharp edges.
 
-## Exporting `.3mf` vs `.stl`
+## Exporting `.3mf` vs `.stl` & "Split to Objects" Cleanliness
 
 - Prefer **`.3mf`** for Bambu Studio / OrcaSlicer / PrusaSlicer (preserves units, smaller files, supports multiple distinct objects).
 - For multi-part / multi-color plates in OpenSCAD Nightly, keep separate top-level objects un-unioned (each in its own top-level `module` or `union()`) and export with `openscad_export` (`format: "3mf"`, `lazyUnion: true`).
+- **Avoid internal void cavities so STL "Split → To Objects" stays clean:**
+  - Watertight manifoldness does **not** guarantee zero internal cavities — a closed negative-volume air pocket trapped inside a solid is still mathematically manifold, so single-STL slicing ignores it, **but** clicking **Split → To Objects** in Bambu Studio extracts every internal cavity onto the bed as a separate inverted sliver object and triggers *"Error: No layers were detected"*.
+  - Always embed surface-mounted straps, hardware, buckles, lids, and slabs **deeper than the maximum relief/grain/fissure depth** (or into a continuous solid inner core), keep covered top faces flat, and overlap mating parts by `0.25–0.50 mm` instead of coplanarly kissing.
+  - On multi-piece STLs, verify that `connected_shell_count == physical_piece_count` with `0` negative-volume internal shells.
 
 ## Slicer Summary Template
 

@@ -11,20 +11,31 @@ import * as path from "node:path";
 import * as os from "node:os";
 import { fileURLToPath } from "node:url";
 import { createViewerHandlers } from "./web_handlers.js";
+import { SlicerId, runSlicerCheckSync } from "./slicer_check.js";
 import {
   AgentStreamMeta,
   CAMERA_PRESETS,
   CompileResult,
   ScadFileEntry,
+  autoOrganizeScadWorkspace,
   compileToStl,
+  createLibraryFolder,
+  createNewScadFile,
+  deleteScadFiles,
   exportModelFile,
   findOpenScad,
   getCachedStl,
+  getOrRenderScadThumbnail,
+  importScadFromDialog,
+  listLibraryFolders,
   listScadFiles,
+  moveScadFiles,
   pickSaveFileDialog,
   readScadSource,
   renderPng,
+  renderStudioScene,
   saveParamsToScad,
+  saveScadSource,
 } from "./openscad.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -397,63 +408,80 @@ registerAppResource(
   }
 );
 
-// 2. Primary model + UI entrypoint tool
+let lastMcpAppPollMs = 0;
+
+async function isStandalonePopoutActive(): Promise<boolean> {
+  try {
+    const res = await fetch("http://127.0.0.1:43210/healthz", {
+      signal: AbortSignal.timeout(200),
+    });
+    if (!res.ok) return false;
+    const info = (await res.json().catch(() => ({}))) as { popoutActive?: boolean };
+    return Boolean(info.popoutActive);
+  } catch {
+    return false;
+  }
+}
+
+const PREVIEW_INPUT_SCHEMA = {
+  filePath: z
+    .string()
+    .optional()
+    .describe("Path to a .scad file (absolute or relative to workspaceDir)."),
+  scadCode: z
+    .string()
+    .optional()
+    .describe("Optional inline OpenSCAD code to preview without saving to a workspace file."),
+  workspaceDir: z
+    .string()
+    .optional()
+    .describe("Workspace directory containing .scad files and optional libraries/."),
+  overrides: z
+    .record(z.unknown())
+    .optional()
+    .describe("Optional OpenSCAD -D parameter overrides as { name: value }."),
+  cameraPreset: z
+    .enum(["iso", "top", "bottom", "front", "back", "left", "right"])
+    .optional()
+    .describe("Initial camera angle in the 3D viewer."),
+  stepSummary: z
+    .string()
+    .optional()
+    .describe("Short 1-line summary of what this step is changing for the live playback HUD."),
+  stepIndex: z
+    .number()
+    .int()
+    .min(1)
+    .optional()
+    .describe("Optional step number in a multi-step build."),
+  totalSteps: z
+    .number()
+    .int()
+    .min(1)
+    .optional()
+    .describe("Optional total steps in a multi-step build."),
+  focusBox: z
+    .object({
+      center: z.tuple([z.number(), z.number(), z.number()]),
+      size: z.tuple([z.number(), z.number(), z.number()]),
+    })
+    .optional()
+    .describe("Optional 3D bounding box {center:[x,y,z], size:[dx,dy,dz]} in mm to focus the camera on."),
+  agentStreaming: z
+    .boolean()
+    .optional()
+    .describe("Whether to engage Agent Live Playback lockdown mode (default true)."),
+};
+
+// 2. Primary model + UI entrypoint tool (auto-opens Antigravity side pane)
 registerAppTool(
   server,
   "openscad_preview",
   {
     title: "OpenSCAD 3D Preview",
     description:
-      "Compile an OpenSCAD (.scad) file or inline SCAD code and open/update the interactive 3D live preview right inside Antigravity. Also reports exact bounding box, volume, watertight check, echoes, and compile diagnostics. All arguments are optional.",
-    inputSchema: {
-      filePath: z
-        .string()
-        .optional()
-        .describe("Path to a .scad file (absolute or relative to workspaceDir)."),
-      scadCode: z
-        .string()
-        .optional()
-        .describe("Optional inline OpenSCAD code to preview without saving to a workspace file."),
-      workspaceDir: z
-        .string()
-        .optional()
-        .describe("Workspace directory containing .scad files and optional libraries/."),
-      overrides: z
-        .record(z.unknown())
-        .optional()
-        .describe("Optional OpenSCAD -D parameter overrides as { name: value }."),
-      cameraPreset: z
-        .enum(["iso", "top", "bottom", "front", "back", "left", "right"])
-        .optional()
-        .describe("Initial camera angle in the 3D viewer."),
-      stepSummary: z
-        .string()
-        .optional()
-        .describe("Short 1-line summary of what this step is changing for the live playback HUD."),
-      stepIndex: z
-        .number()
-        .int()
-        .min(1)
-        .optional()
-        .describe("Optional step number in a multi-step build."),
-      totalSteps: z
-        .number()
-        .int()
-        .min(1)
-        .optional()
-        .describe("Optional total steps in a multi-step build."),
-      focusBox: z
-        .object({
-          center: z.tuple([z.number(), z.number(), z.number()]),
-          size: z.tuple([z.number(), z.number(), z.number()]),
-        })
-        .optional()
-        .describe("Optional 3D bounding box {center:[x,y,z], size:[dx,dy,dz]} in mm to focus the camera on."),
-      agentStreaming: z
-        .boolean()
-        .optional()
-        .describe("Whether to engage Agent Live Playback lockdown mode (default true)."),
-    },
+      "Compile an OpenSCAD (.scad) file or inline SCAD code and open/reveal the interactive 3D live preview inside Antigravity's side pane. Prefer openscad_stream_preview when streaming updates so the sidebar is not revealed when the standalone popout window is already open.",
+    inputSchema: PREVIEW_INPUT_SCHEMA,
     _meta: {
       ui: {
         resourceUri: PREVIEW_URI,
@@ -468,23 +496,29 @@ registerAppTool(
     },
   },
   async (args) => {
-    const { result, availableFiles, workspaceDir, agentMeta } = await compileAndTrack({
-      filePath: args.filePath,
-      scadCode: args.scadCode,
-      workspaceDir: args.workspaceDir,
-      overrides: args.overrides,
-      cameraPreset: args.cameraPreset,
-      stepSummary: args.stepSummary,
-      stepIndex: args.stepIndex,
-      totalSteps: args.totalSteps,
-      focusBox: args.focusBox,
-      agentStreaming: args.agentStreaming,
-      fromMcp: true,
-    });
+    const [{ result, availableFiles, workspaceDir, agentMeta }, popoutActive] = await Promise.all([
+      compileAndTrack({
+        filePath: args.filePath,
+        scadCode: args.scadCode,
+        workspaceDir: args.workspaceDir,
+        overrides: args.overrides,
+        cameraPreset: args.cameraPreset,
+        stepSummary: args.stepSummary,
+        stepIndex: args.stepIndex,
+        totalSteps: args.totalSteps,
+        focusBox: args.focusBox,
+        agentStreaming: args.agentStreaming,
+        fromMcp: true,
+      }),
+      isStandalonePopoutActive(),
+    ]);
 
-    const summary = result
+    const baseSummary = result
       ? summarizeCompileResult(result)
       : `No .scad files found in ${workspaceDir}. Create a .scad file or pass filePath / scadCode to preview.`;
+    const summary = popoutActive
+      ? `${baseSummary}\nNote: Standalone popout window is active — use openscad_stream_preview for subsequent updates to avoid revealing the Antigravity sidebar.`
+      : baseSummary;
 
     return {
       content: [{ type: "text", text: summary }],
@@ -495,6 +529,52 @@ registerAppTool(
         args.cameraPreset,
         agentMeta
       ),
+      isError: result ? !result.success && result.errors.length > 0 : false,
+    };
+  }
+);
+
+// 2b. Headless live-stream preview tool (updates popout & any open side pane WITHOUT revealing the Antigravity sidebar)
+server.registerTool(
+  "openscad_stream_preview",
+  {
+    title: "Stream OpenSCAD 3D Live Preview",
+    description:
+      "Compile an OpenSCAD (.scad) file or inline SCAD code and stream live playback updates (code diffs, parameter diffs, camera zoom, step narration) to the standalone popout window or any already-open OpenSCAD 3D pane WITHOUT opening or revealing the Antigravity sidebar. Use this first for live updates; only call openscad_preview if this reports no active viewer window is open.",
+    inputSchema: PREVIEW_INPUT_SCHEMA,
+  },
+  async (args) => {
+    const [{ result, workspaceDir }, popoutActive] = await Promise.all([
+      compileAndTrack({
+        filePath: args.filePath,
+        scadCode: args.scadCode,
+        workspaceDir: args.workspaceDir,
+        overrides: args.overrides,
+        cameraPreset: args.cameraPreset,
+        stepSummary: args.stepSummary,
+        stepIndex: args.stepIndex,
+        totalSteps: args.totalSteps,
+        focusBox: args.focusBox,
+        agentStreaming: args.agentStreaming,
+        fromMcp: true,
+      }),
+      isStandalonePopoutActive(),
+    ]);
+
+    const mcpPaneActive =
+      lastMcpAppPollMs > 0 && Date.now() - lastMcpAppPollMs < 8000;
+    const viewerStatus = popoutActive
+      ? "Viewer status: Streamed to active standalone popout window (Antigravity sidebar kept closed)."
+      : mcpPaneActive
+        ? "Viewer status: Streamed to open Antigravity OpenSCAD 3D pane (no sidebar reveal needed)."
+        : "Viewer status: No active standalone popout detected. If the OpenSCAD 3D side pane is not already open, call openscad_preview once to open it.";
+
+    const baseSummary = result
+      ? summarizeCompileResult(result)
+      : `No .scad files found in ${workspaceDir}. Create a .scad file or pass filePath / scadCode to preview.`;
+
+    return {
+      content: [{ type: "text", text: `${baseSummary}\n${viewerStatus}` }],
       isError: result ? !result.success && result.errors.length > 0 : false,
     };
   }
@@ -689,6 +769,97 @@ server.registerTool(
   }
 );
 
+// 7. Photorealistic Blender Studio Render
+server.registerTool(
+  "openscad_studio_render",
+  {
+    title: "Photorealistic Studio Render (Blender Cycles)",
+    description:
+      "Render a .scad or .stl model sitting on a realistic tabletop surface with softbox lighting, customizable filament color/finish, and an optional 32mm heroic-scale miniature beside it for scale.",
+    inputSchema: {
+      filePath: z.string(),
+      modelColor: z.string().optional(),
+      modelFinish: z.enum(["matte", "satin", "metallic", "resin"]).optional(),
+      layerLines: z.boolean().optional(),
+      tabletop: z.enum(["oak", "walnut", "slate", "mat", "studio"]).optional(),
+      includeScaleFigure: z.boolean().optional(),
+      scaleFigurePath: z.string().optional(),
+      scaleFigureSide: z.enum(["right", "left"]).optional(),
+      scaleFigureColor: z.string().optional(),
+      cameraAngle: z.enum(["hero", "low", "front", "top"]).optional(),
+      aspectRatio: z.enum(["4:3", "3:4", "16:9", "1:1"]).optional(),
+      quality: z.enum(["fast", "high"]).optional(),
+      outputPath: z.string().optional(),
+      overrides: z.record(z.unknown()).optional(),
+    },
+  },
+  async (args) => {
+    const wsDir = await resolveWorkspaceDir(path.dirname(args.filePath));
+    const res = await renderStudioScene({
+      ...args,
+      workspaceDir: wsDir,
+      dataDir: DATA_DIR,
+    });
+    return {
+      content: [
+        {
+          type: "text",
+          text: `Studio render saved -> ${res.outputPath}\nRendered in ${res.renderTimeMs}ms via Cycles (${res.device}, ${res.samples} samples). Inspect with read_file.`,
+        },
+      ],
+      structuredContent: {
+        ok: res.ok,
+        outputPath: res.outputPath,
+        renderTimeMs: res.renderTimeMs,
+        device: res.device,
+        samples: res.samples,
+      },
+    };
+  }
+);
+
+// 8. Headless Slicer Dry-Run Check (Bambu Studio, OrcaSlicer, PrusaSlicer)
+server.registerTool(
+  "openscad_slicer_check",
+  {
+    title: "Headless Slicer Dry-Run Check",
+    description:
+      "Exports the current .scad model view to STL and runs headless dry-run slices in installed slicers (Bambu Studio, OrcaSlicer, PrusaSlicer), writing a structured Markdown and JSON report to the plugin data folder (including latest.md) with mesh diagnostics, print time, filament usage, and actionable fix hints.",
+    inputSchema: {
+      filePath: z.string(),
+      overrides: z.record(z.unknown()).optional(),
+      slicers: z.array(z.enum(["bambu", "orca", "prusa"])).optional(),
+      printerProfile: z.string().optional(),
+      nozzleDiameter: z.string().optional(),
+      filamentType: z.string().optional(),
+      layerHeightMm: z.number().optional(),
+      timeoutSec: z.number().int().min(15).max(600).optional(),
+    },
+  },
+  async (args) => {
+    const report = await runSlicerCheckSync({
+      filePath: args.filePath,
+      dataDir: DATA_DIR,
+      overrides: args.overrides,
+      slicers: args.slicers as SlicerId[] | undefined,
+      printerProfile: args.printerProfile,
+      nozzleDiameter: args.nozzleDiameter,
+      filamentType: args.filamentType,
+      layerHeightMm: args.layerHeightMm,
+      timeoutSec: args.timeoutSec,
+    });
+    return {
+      content: [
+        {
+          type: "text",
+          text: `${report.summaryText}\nReport Markdown: ${report.reportMdPath}\nLatest Markdown: ${report.latestMdPath}\nInspect the report with read_file to review findings and suggested fixes.`,
+        },
+      ],
+      structuredContent: report,
+    };
+  }
+);
+
 // ===== APP-ONLY TOOLS (visibility: ["app"]) =====
 
 registerAppTool(
@@ -715,6 +886,7 @@ registerAppTool(
     if (latestModel && (!st.lastFilePath || st.lastFilePath.toLowerCase() === latestModel.filePath.toLowerCase())) {
       const wsDir = args.workspaceDir ?? latestModel.workspaceDir;
       const availableFiles = await listScadFiles(wsDir);
+      const folders = await listLibraryFolders(wsDir, availableFiles);
       return {
         content: [{ type: "text", text: "ok" }],
         structuredContent: {
@@ -725,6 +897,7 @@ registerAppTool(
             st.lastAgentMeta?.cameraPreset,
             st.lastAgentMeta
           ),
+          folders,
           openTabs: validTabs,
           mcpUpdateSeq: st.mcpUpdateSeq ?? 0,
         },
@@ -734,6 +907,7 @@ registerAppTool(
       workspaceDir: args.workspaceDir,
       overrides: st.lastOverrides,
     });
+    const folders = await listLibraryFolders(workspaceDir, availableFiles);
     return {
       content: [{ type: "text", text: "ok" }],
       structuredContent: {
@@ -744,6 +918,7 @@ registerAppTool(
           st.lastAgentMeta?.cameraPreset,
           st.lastAgentMeta
         ),
+        folders,
         openTabs: validTabs,
         mcpUpdateSeq: st.mcpUpdateSeq ?? 0,
       },
@@ -889,6 +1064,7 @@ registerAppTool(
     },
   },
   async (args) => {
+    lastMcpAppPollMs = Date.now();
     const persisted = await loadState();
     const mcpSeq = persisted.mcpUpdateSeq ?? 0;
 
@@ -1024,9 +1200,18 @@ registerAppTool(
     description: "App-only: export STL or 3MF file.",
     inputSchema: {
       filePath: z.string(),
-      format: z.enum(["stl", "3mf"]),
+      format: z.enum(["stl", "asciistl", "3mf"]),
       overrides: z.record(z.unknown()).optional(),
       outputPath: z.string().optional(),
+      suggestedName: z.string().optional(),
+      lazyUnion: z.boolean().optional(),
+      groupByColorAssembly: z.boolean().optional(),
+      slicerTarget: z.enum(["bambu", "prusa"]).optional(),
+      maxExtruders: z.number().int().min(1).max(16).optional(),
+      printerProfile: z.string().optional(),
+      nozzleDiameter: z.string().optional(),
+      filamentType: z.string().optional(),
+      includeProjectConfig: z.boolean().optional(),
       returnBytes: z.boolean().optional(),
       pickSavePath: z.boolean().optional(),
     },
@@ -1038,10 +1223,15 @@ registerAppTool(
   },
   async (args) => {
     const wsDir = path.dirname(args.filePath);
+    const ext = args.format === "3mf" ? "3mf" : "stl";
+    const rawSuggested =
+      args.suggestedName?.trim()
+        ? args.suggestedName.trim().replace(/[<>:"/\\|?*]+/g, "_").replace(/\.(stl|3mf)$/i, "")
+        : path.basename(args.filePath, path.extname(args.filePath));
+    const suggestedFile = `${rawSuggested || "model"}.${ext}`;
     let targetOut = args.outputPath?.trim() || undefined;
     if (args.pickSavePath && !targetOut) {
-      const stem = path.basename(args.filePath, path.extname(args.filePath));
-      const chosen = await pickSaveFileDialog(wsDir, `${stem}.${args.format}`, args.format);
+      const chosen = await pickSaveFileDialog(wsDir, suggestedFile, ext);
       if (!chosen) {
         return {
           content: [{ type: "text", text: "cancelled" }],
@@ -1050,15 +1240,25 @@ registerAppTool(
       }
       targetOut = chosen;
     }
+    if (!args.pickSavePath && !args.returnBytes && !targetOut) {
+      targetOut = path.join(wsDir, suggestedFile);
+    }
     if (args.returnBytes && !targetOut) {
-      targetOut = path.join(DATA_DIR, `tmp_export_${Date.now()}.${args.format}`);
+      targetOut = path.join(DATA_DIR, `tmp_export_${Date.now()}.${ext}`);
     }
     const res = await exportModelFile({
       filePath: args.filePath,
       outputPath: targetOut,
       format: args.format,
       workspaceDir: wsDir,
-      lazyUnion: args.format === "3mf",
+      lazyUnion: args.lazyUnion ?? args.format === "3mf",
+      groupByColorAssembly: args.groupByColorAssembly ?? true,
+      slicerTarget: args.slicerTarget,
+      maxExtruders: args.maxExtruders,
+      printerProfile: args.printerProfile,
+      nozzleDiameter: args.nozzleDiameter,
+      filamentType: args.filamentType,
+      includeProjectConfig: args.includeProjectConfig ?? true,
       overrides: args.overrides,
     });
     if (args.returnBytes && res.bytes > 0 && res.errors.length === 0) {
@@ -1133,6 +1333,34 @@ registerAppTool(
 
 registerAppTool(
   server,
+  "app_save_source",
+  {
+    title: "Save OpenSCAD Source",
+    description: "App-only: save edited .scad source code back to disk.",
+    inputSchema: {
+      filePath: z.string(),
+      content: z.string(),
+      workspaceDir: z.string().optional(),
+    },
+    _meta: {
+      ui: {
+        visibility: ["app"],
+      },
+    },
+  },
+  async (args) => {
+    const wsDir = await resolveWorkspaceDir(args.workspaceDir);
+    const res = await saveScadSource(args.filePath, args.content, wsDir);
+    return {
+      isError: !res.ok,
+      content: [{ type: "text", text: res.ok ? `Saved ${res.fileName}` : res.error ?? "Failed" }],
+      structuredContent: res,
+    };
+  }
+);
+
+registerAppTool(
+  server,
   "app_sync_tabs",
   {
     title: "Sync Open Preview Tabs",
@@ -1155,6 +1383,169 @@ registerAppTool(
     return {
       content: [{ type: "text", text: "ok" }],
       structuredContent: { ok: true },
+    };
+  }
+);
+
+registerAppTool(
+  server,
+  "app_import_scad",
+  {
+    title: "Import SCAD Files or Folder",
+    description:
+      "App-only: pick a .scad file or folder recursively and copy .scad files into the main project folder.",
+    inputSchema: {
+      mode: z.enum(["file", "folder"]),
+      workspaceDir: z.string().optional(),
+      targetFolder: z.string().optional(),
+    },
+    _meta: {
+      ui: {
+        visibility: ["app"],
+      },
+    },
+  },
+  async (args) => {
+    const wsDir = await resolveWorkspaceDir(args.workspaceDir);
+    const res = await importScadFromDialog({
+      mode: args.mode,
+      workspaceDir: wsDir,
+      targetFolder: args.targetFolder,
+    });
+    const folders = await listLibraryFolders(wsDir, res.files);
+    return {
+      content: [
+        {
+          type: "text",
+          text: res.cancelled
+            ? "Import cancelled"
+            : `Imported ${res.imported.length} .scad file(s) into ${wsDir}`,
+        },
+      ],
+      structuredContent: { ...res, folders, workspaceDir: wsDir },
+    };
+  }
+);
+
+registerAppTool(
+  server,
+  "app_library_action",
+  {
+    title: "Manage SCAD Library Folders & Organization",
+    description:
+      "App-only: list, create folders/subfolders, move or delete .scad files, or auto-organize the workspace.",
+    inputSchema: {
+      action: z.enum(["list", "create_folder", "create_file", "move_files", "delete_files", "auto_organize"]),
+      workspaceDir: z.string().optional(),
+      folderPath: z.string().optional(),
+      fileName: z.string().optional(),
+      initialContent: z.string().optional(),
+      filePaths: z.array(z.string()).optional(),
+      targetFolder: z.string().optional(),
+    },
+    _meta: {
+      ui: {
+        visibility: ["app"],
+      },
+    },
+  },
+  async (args) => {
+    const wsDir = await resolveWorkspaceDir(args.workspaceDir);
+    if (args.action === "create_folder") {
+      const created = await createLibraryFolder(wsDir, args.folderPath ?? "");
+      const files = await listScadFiles(wsDir);
+      const folders = await listLibraryFolders(wsDir, files);
+      return {
+        isError: !created.ok,
+        content: [{ type: "text", text: created.ok ? `Created ${created.relPath}` : created.error ?? "Failed" }],
+        structuredContent: { ...created, files, folders, workspaceDir: wsDir },
+      };
+    }
+    if (args.action === "create_file") {
+      const created = await createNewScadFile(
+        wsDir,
+        args.fileName ?? "untitled.scad",
+        args.targetFolder ?? "",
+        args.initialContent
+      );
+      const files = await listScadFiles(wsDir);
+      const folders = await listLibraryFolders(wsDir, files);
+      return {
+        isError: !created.ok,
+        content: [{ type: "text", text: created.ok ? `Created ${created.relPath}` : created.error ?? "Failed" }],
+        structuredContent: { ...created, files, folders, workspaceDir: wsDir },
+      };
+    }
+    if (args.action === "move_files") {
+      const movedRes = await moveScadFiles(wsDir, args.filePaths ?? [], args.targetFolder ?? "");
+      const files = await listScadFiles(wsDir);
+      const folders = await listLibraryFolders(wsDir, files);
+      return {
+        content: [{ type: "text", text: `Moved ${movedRes.moved.length} file(s)` }],
+        structuredContent: { ...movedRes, files, folders, workspaceDir: wsDir },
+      };
+    }
+    if (args.action === "delete_files") {
+      const delRes = await deleteScadFiles(wsDir, args.filePaths ?? []);
+      const files = await listScadFiles(wsDir);
+      const folders = await listLibraryFolders(wsDir, files);
+      const msg =
+        delRes.deleted.length > 0
+          ? `Deleted ${delRes.deleted.length} file(s)`
+          : delRes.errors[0] ?? "Failed to delete file(s)";
+      return {
+        isError: delRes.deleted.length === 0 && delRes.errors.length > 0,
+        content: [{ type: "text", text: msg }],
+        structuredContent: { ...delRes, files, folders, workspaceDir: wsDir },
+      };
+    }
+    if (args.action === "auto_organize") {
+      const orgRes = await autoOrganizeScadWorkspace(wsDir);
+      const files = await listScadFiles(wsDir);
+      const folders = await listLibraryFolders(wsDir, files);
+      return {
+        content: [{ type: "text", text: `Organized ${orgRes.moved.length} file(s)` }],
+        structuredContent: { ...orgRes, files, folders, workspaceDir: wsDir },
+      };
+    }
+    const files = await listScadFiles(wsDir);
+    const folders = await listLibraryFolders(wsDir, files);
+    return {
+      content: [{ type: "text", text: `Found ${files.length} .scad files in ${folders.length} folders` }],
+      structuredContent: { files, folders, workspaceDir: wsDir },
+    };
+  }
+);
+
+registerAppTool(
+  server,
+  "app_get_thumbnail",
+  {
+    title: "Render/Fetch Cached SCAD PNG Thumbnail",
+    description:
+      "App-only: renders and caches an isometric PNG thumbnail for a .scad file without Three.js.",
+    inputSchema: {
+      filePath: z.string(),
+      workspaceDir: z.string().optional(),
+      force: z.boolean().optional(),
+    },
+    _meta: {
+      ui: {
+        visibility: ["app"],
+      },
+    },
+  },
+  async (args) => {
+    const wsDir = await resolveWorkspaceDir(args.workspaceDir);
+    const res = await getOrRenderScadThumbnail({
+      filePath: args.filePath,
+      workspaceDir: wsDir,
+      dataDir: DATA_DIR,
+      force: args.force,
+    });
+    return {
+      content: [{ type: "text", text: res.dataUrl ? "ok" : res.empty ? "empty" : res.error ?? "error" }],
+      structuredContent: res,
     };
   }
 );
@@ -1189,6 +1580,156 @@ registerAppTool(
       content: [{ type: "text", text: String(res.structuredContent?.url ?? "ok") }],
       structuredContent: res.structuredContent ?? { ok: true },
     };
+  }
+);
+
+function registerAppProxyTool(
+  name: string,
+  title: string,
+  description: string,
+  inputSchema: Record<string, z.ZodTypeAny>
+) {
+  registerAppTool(
+    server,
+    name,
+    {
+      title,
+      description,
+      inputSchema,
+      _meta: {
+        ui: {
+          visibility: ["app"],
+        },
+      },
+    },
+    async (args: Record<string, unknown>) => {
+      const res = (await viewerHandlers.handleApi(name, args)) as {
+        isError?: boolean;
+        error?: string;
+        structuredContent?: Record<string, unknown>;
+      };
+      return {
+        isError: res.isError,
+        content: [{ type: "text" as const, text: res.error ?? "ok" }],
+        structuredContent: res.structuredContent ?? {},
+      };
+    }
+  );
+}
+
+registerAppProxyTool(
+  "app_pick_stl",
+  "Pick 3D Model / STL File",
+  "App-only: open a native STL / 3MF / SCAD file picker.",
+  {
+    workspaceDir: z.string().optional(),
+    defaultDir: z.string().optional(),
+    title: z.string().optional(),
+    allowMultiFormat: z.boolean().optional(),
+  }
+);
+
+registerAppProxyTool(
+  "app_studio_prepare",
+  "Prepare Multi-Part Studio Composition",
+  "App-only: split .scad/.3mf/.stl into individually colorable binary STL parts for Three.js & Blender.",
+  {
+    filePath: z.string().optional(),
+    workspaceDir: z.string().optional(),
+    overrides: z.record(z.unknown()).optional(),
+    scaleFigurePath: z.string().optional(),
+  }
+);
+
+registerAppProxyTool(
+  "app_studio_render",
+  "Run Studio Render",
+  "App-only: generate a photorealistic tabletop render in Blender.",
+  {
+    filePath: z.string().optional(),
+    workspaceDir: z.string().optional(),
+    overrides: z.record(z.unknown()).optional(),
+    parts: z
+      .array(
+        z.object({
+          id: z.string().optional(),
+          name: z.string().optional(),
+          stlPath: z.string(),
+          color: z.string().optional(),
+          finish: z.string().optional(),
+          layerLines: z.boolean().optional(),
+          visible: z.boolean().optional(),
+        })
+      )
+      .optional(),
+    modelColor: z.string().optional(),
+    modelFinish: z.string().optional(),
+    layerLines: z.boolean().optional(),
+    tabletop: z.string().optional(),
+    includeScaleFigure: z.boolean().optional(),
+    scaleFigurePath: z.string().optional(),
+    scaleFigureSide: z.string().optional(),
+    scaleFigureColor: z.string().optional(),
+    cameraAngle: z.string().optional(),
+    cameraDir: z.array(z.number()).optional(),
+    cameraPos: z.array(z.number()).optional(),
+    cameraTarget: z.array(z.number()).optional(),
+    aspectRatio: z.string().optional(),
+    quality: z.string().optional(),
+  }
+);
+
+registerAppProxyTool(
+  "app_save_studio_render",
+  "Save Studio Render PNG",
+  "App-only: save a rendered PNG via native Save As dialog.",
+  {
+    sourcePngPath: z.string(),
+    defaultName: z.string().optional(),
+    workspaceDir: z.string().optional(),
+  }
+);
+
+registerAppProxyTool(
+  "app_slicer_list",
+  "Discover Installed Slicers",
+  "App-only: list installed Bambu Studio, OrcaSlicer, and PrusaSlicer CLIs.",
+  {
+    force: z.boolean().optional(),
+  }
+);
+
+registerAppProxyTool(
+  "app_slicer_check",
+  "Start Headless Slicer Check",
+  "App-only: launch headless dry-run slicing across selected slicers.",
+  {
+    filePath: z.string(),
+    overrides: z.record(z.unknown()).optional(),
+    slicers: z.array(z.string()).optional(),
+    printerProfile: z.string().optional(),
+    nozzleDiameter: z.string().optional(),
+    filamentType: z.string().optional(),
+    layerHeightMm: z.number().optional(),
+    timeoutSec: z.number().optional(),
+  }
+);
+
+registerAppProxyTool(
+  "app_slicer_check_status",
+  "Poll Headless Slicer Check Status",
+  "App-only: get live progress and results for a running slicer check.",
+  {
+    runId: z.string(),
+  }
+);
+
+registerAppProxyTool(
+  "app_open_folder",
+  "Open Folder in File Explorer",
+  "App-only: open a local directory in the OS file explorer.",
+  {
+    folderPath: z.string(),
   }
 );
 
